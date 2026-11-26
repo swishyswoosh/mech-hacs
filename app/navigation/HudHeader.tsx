@@ -21,6 +21,7 @@ export const titles: Record<Route, string> = {
   home: "Home",
   cockpit: "Cockpit",
   sounds: "Sounds",
+  dome: "Dome",
   animations: "Animations",
   lights: "Lights",
   experiences: "Experiences",
@@ -71,6 +72,7 @@ export function HudHeader({
   const navItems: Route[] = [
     "cockpit",
     "sounds",
+    "dome",
     "animations",
     "lights",
     "experiences",

@@ -9,7 +9,7 @@ import {DomeSlider} from "./DomeSlider.tsx";
 import {PopupSensors} from "./PopupSensors.tsx";
 import {HudText} from "../theme/Theme.tsx";
 
-export function DomePopup({session, snapshot, enabled, notify}: {
+export function DomeControls({session, snapshot, enabled, notify}: {
   session: ControllerSession; snapshot: SessionSnapshot; enabled: boolean; notify: (message: string) => void;
 }) {
   const observed = observedDomeDegrees(snapshot);

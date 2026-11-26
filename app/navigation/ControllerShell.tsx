@@ -134,7 +134,7 @@ function Shell({
     () => depotRead.value === "true",
   );
   const [sheet, setSheet] = useState<
-      "notes" | "dome" | "stance" | "safety" | "conflict" | null
+      "notes" | "stance" | "safety" | "conflict" | null
     >(null),
     [notes, setNotes] = useState<string[]>([]),
     [toast, setToast] = useState(""),
@@ -354,9 +354,6 @@ function Shell({
                   onStop={onStop}
                   depot={depot}
                   onNavigate={navigate}
-                  onDome={() => {
-                    setSheet("dome");
-                  }}
                   onStance={() => setSheet("stance")}
                 />
               )}

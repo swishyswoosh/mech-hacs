@@ -15,7 +15,6 @@ export function Home({
   figure,
   depot,
   onNavigate,
-  onDome,
   onStance,
   onStop,
 }: {
@@ -25,7 +24,6 @@ export function Home({
   figure: FigureSnapshot;
   depot: boolean;
   onNavigate: (route: Route) => void;
-  onDome: () => void;
   onStance: () => void;
   onStop: () => void;
 }) {
@@ -78,7 +76,7 @@ export function Home({
         observedAngle={snapshot.telemetry.observedDomeAngle}
         lights={figure.lights}
         stance={figure.stance}
-        onDome={onDome}
+        onDome={() => onNavigate("dome")}
         onLights={() => onNavigate("lights")}
         onStance={onStance}
       />
@@ -119,9 +117,10 @@ export function Home({
           gap: nativeLandscape ? 8 : short ? 16 : 28,
         }}
       >
-        <View style={{ flex: 1, gap: short ? 8 : 14 }}>
+        <View style={{ flex: 1, gap: nativeLandscape ? 4 : short ? 8 : 14 }}>
           {tile("Cockpit", "Drive · dome · soundboard", "drive", "cockpit")}
           {tile("Sounds", "Chirps · favorites · soundboard", "sound", "sounds")}
+          {tile("Dome", "Rotate · position", "dome", "dome")}
           {tile(
             "Animations",
             "Emote · Patrol · Movie",
@@ -130,7 +129,7 @@ export function Home({
           )}
         </View>
         {!narrow && hologram}
-        <View style={{ flex: 1, gap: short ? 8 : 14 }}>
+        <View style={{ flex: 1, gap: nativeLandscape ? 4 : short ? 8 : 14 }}>
           {tile("Lights", "Panels · color · presets", "lights", "lights")}
           {tile(
             "Experiences",

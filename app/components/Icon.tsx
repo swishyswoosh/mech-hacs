@@ -5,6 +5,7 @@ import Svg, { Path, Circle } from "react-native-svg";
 import { materialSymbolPaths } from "./materialSymbolPaths.ts";
 const paths = {
   ...materialSymbolPaths,
+  dome: "M3 16a9 9 0 0 1 18 0M3 16h18v4H3zM12 7v9M5.6 9.6l4.3 6.4M18.4 9.6l-4.3 6.4",
   sound: "M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2",
   animation:
     "M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",

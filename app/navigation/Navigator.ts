@@ -4,6 +4,7 @@ export type Route =
   | "home"
   | "cockpit"
   | "sounds"
+  | "dome"
   | "animations"
   | "lights"
   | "paths"
@@ -15,6 +16,7 @@ export const destinations: Partial<Record<Route, Destination>> = {
   paths: { panel: "Paths & Patrol" },
   cockpit: { panel: "Fine Control", subpage: "Drive" },
   sounds: { panel: "Actions", group: "Sounds" },
+  dome: { panel: "Fine Control", subpage: "Dome" },
   animations: { panel: "Actions", group: "Emote" },
   lights: { panel: "Fine Control", subpage: "Lights" },
   experiences: { panel: "Experiences" },

@@ -1,7 +1,6 @@
 import { stopCurrentActivity } from "./stopCurrentActivity.ts";
 import React, {useEffect} from "react";
 import {View, Platform} from "react-native";
-import {DomePopup} from "../components/DomePopup.tsx";
 import {PopupSensors} from "../components/PopupSensors.tsx";
 import type { ControllerSession } from "../session/ControllerSession.ts";
 import type { SessionSnapshot } from "../session/types.ts";
@@ -9,7 +8,7 @@ import { HudText } from "../theme/Theme.tsx";
 import { HudButton } from "../components/Hud.tsx";
 import { Sheet } from "../components/Overlays.tsx";
 export type HubSheetKind =
-  "notes" | "dome" | "stance" | "safety" | "conflict" | null;
+  "notes" | "stance" | "safety" | "conflict" | null;
 export function HubSheet({
   sheet,
   setSheet,
@@ -36,16 +35,14 @@ export function HubSheet({
   stance?: "two" | "three" | "waddle";
 }) {
   useEffect(() => {
-    if (sheet === "dome" || sheet === "stance") return session.observeCockpitTelemetry?.();
+    if (sheet === "stance") return session.observeCockpitTelemetry?.();
   }, [sheet, session]);
   return (
     <>
       {sheet && (
         <Sheet
           title={
-            sheet === "dome"
-              ? "Dome controls"
-              : sheet === "stance"
+            sheet === "stance"
                 ? "Stance"
                 : sheet === "safety"
                   ? "About safety"
@@ -55,8 +52,8 @@ export function HubSheet({
           }
           onClose={() => setSheet(null)}
           onStop={onStop}
-          controls={sheet === "dome" || sheet === "stance"}
-          compact={(sheet === "dome" || sheet === "stance") && Platform.OS === "android"}
+          controls={sheet === "stance"}
+          compact={sheet === "stance" && Platform.OS === "android"}
         >
           {sheet === "conflict" && (
             <>
@@ -92,8 +89,6 @@ export function HubSheet({
             ) : (
               <HudText muted>No messages.</HudText>
             ))}
-          {sheet === "dome" && <DomePopup session={session} snapshot={snapshot}
-            enabled={canControl && !snapshot.cockpitTelemetryBusy} notify={notify}/>}
           {sheet === "stance" && (
             <View style={{flex:1, minHeight:0, justifyContent:"space-between", gap:12}}>
               <View style={{flex:1, flexDirection:"row", alignItems:"center", gap:8}}>

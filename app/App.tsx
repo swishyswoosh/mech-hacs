@@ -10,6 +10,7 @@ import { pauseGateFor } from "./navigation/PauseGate.ts";
 import { useSessionSnapshot } from "./session/hooks.ts";
 import type { ControllerSession } from "./session/ControllerSession.ts";
 import { Cockpit } from "./screens/Cockpit.tsx";
+import { Dome } from "./screens/Dome.tsx";
 import { Library } from "./screens/Library.tsx";
 import { Lights } from "./screens/Lights.tsx";
 import { Settings } from "./screens/Settings.tsx";
@@ -132,6 +133,8 @@ export function ControllerApp({
         );
       case "lights":
         return <Lights {...common} />;
+      case "dome":
+        return <Dome {...common} />;
       case "settings":
         return (
           <Settings
