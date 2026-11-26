@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import type { ControllerSession } from "../session/ControllerSession.ts";
-import { usePreferenceRevision, useSessionSnapshot } from "../session/hooks.ts";
+import { usePreferenceRevision } from "../session/hooks.ts";
 import type { Command } from "../../core/index.ts";
 import { HudButton } from "../components/Hud.tsx";
 import { R2Figure } from "../components/R2Figure.tsx";
@@ -51,8 +51,6 @@ export function Lights({
 }) {
   const colors = useColors();
   const s = useThemedStyles(make_s);
-  const snapshot = useSessionSnapshot(session);
-  const muted = !ready || ("demo" in snapshot && !!snapshot.demo);
 
   const [values, setValues] = useState(() => lightPreset("Idle")),
     [selected, setSelected] = useState(() => Array(8).fill(true) as boolean[]),
@@ -335,7 +333,6 @@ export function Lights({
           style={[
             s.presetRail,
             {
-              opacity: muted ? 0.45 : 1,
               width: low ? 188 : narrow ? 72 : 144,
               gap: low || narrow ? 4 : 8,
               flexDirection: low ? "row" : "column",
@@ -402,7 +399,7 @@ export function Lights({
             Platform.OS === "web" ? ("tabpanel" as never) : undefined
           }
           accessibilityLabel={`${active.label} controls`}
-          style={[s.body, { opacity: muted ? 0.45 : 1 }]}
+          style={s.body}
           onLayout={(event) => setChooserSize(event.nativeEvent.layout)}
         >
           {tab === "presets" ? (
@@ -754,7 +751,7 @@ export function Lights({
               : `Apply ${active.label.toLowerCase()}`
           }
           primary
-          style={[s.smallButton, muted && { opacity: 0.45 }]}
+          style={s.smallButton}
           disabled={!ready || busy || !mask.some(Boolean)}
           onPress={() => void apply(mask)}
         />

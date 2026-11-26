@@ -4,6 +4,7 @@ import React from "react";
 import { Modal, View, ScrollView, StyleSheet, Platform, useWindowDimensions } from "react-native";
 import { HudButton, StopButton } from "./Hud.tsx";
 import { HudText } from "../theme/Theme.tsx";
+import { DemoAppearance, demoOpacity } from "../theme/DemoAppearance.ts";
 export function Sheet({
   title,
   children,
@@ -21,6 +22,7 @@ export function Sheet({
 }) {
   const colors = useColors();
   const s = useThemedStyles(make_s);
+  const demo = React.useContext(DemoAppearance);
   const {height} = useWindowDimensions();
   const low = height < 600;
   const [modalHeight, setModalHeight] = React.useState(height);
@@ -46,8 +48,9 @@ export function Sheet({
               onPress={onClose}
             />
           </View>
-          {controls ? children : <ScrollView
-            style={{flexShrink:1,minHeight:0}}
+          {controls ? <View testID="sheet-content" style={{flex:1,minHeight:0,opacity:demo ? demoOpacity : 1}}>{children}</View> : <ScrollView
+            testID="sheet-content"
+            style={{flexShrink:1,minHeight:0,opacity:demo ? demoOpacity : 1}}
             contentContainerStyle={{ gap: low ? 10 : 16 }}
             keyboardShouldPersistTaps="handled"
           >

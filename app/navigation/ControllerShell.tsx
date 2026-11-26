@@ -1,4 +1,5 @@
 import { AppearanceContext, useColors } from "../theme/useColors.ts";
+import { DemoAppearance, demoOpacity } from "../theme/DemoAppearance.ts";
 import { darkPalette, lightPalette } from "../theme/palettes.ts";
 import { installHomeBack } from "./BrowserBack.ts";
 import { emptyFigure, figureState } from "../components/FigureState.ts";
@@ -262,7 +263,9 @@ function Shell({
   );
   const legacy = route !== "home" && route !== "launch";
   const canControl = snapshot.safety.canControl && !paused && !actionBusy && !switching;
+  const demo = snapshot.state === "disconnected" || ("demo" in snapshot && !!snapshot.demo);
   return (
+    <DemoAppearance.Provider value={demo && route !== "launch"}>
     <View
       nativeID="droid-console"
       style={{
@@ -313,6 +316,7 @@ function Shell({
           style={{
             flex: 1,
             minHeight: 0,
+            opacity: demo && route !== "launch" ? demoOpacity : 1,
             margin: height < 600 ? 6 : width < 600 ? 8 : 16,
             marginTop: height < 600 ? 2 : width < 600 ? 4 : 8,
             padding: 0,
@@ -391,7 +395,7 @@ function Shell({
         />
       )}
       <HubSheet
-        stance={figure.stance}
+        stance={("demo" in snapshot ? snapshot.demo as typeof figure : undefined)?.stance ?? figure.stance}
         sheet={sheet}
         setSheet={setSheet}
         onStop={onStop}
@@ -409,5 +413,6 @@ function Shell({
       />
 
     </View>
+    </DemoAppearance.Provider>
   );
 }
