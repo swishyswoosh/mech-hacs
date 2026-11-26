@@ -8,6 +8,7 @@ export interface SnapshotSource {
  subscribe(listener:()=>void):()=>void;
 }
 export interface ControllerSession extends AppPort {
+ readonly localPreferences?:import('./types.ts').PreferenceStore;
  readonly mode?:'remote';
  readonly motionAvailable?:boolean;
  readonly parked?:boolean;

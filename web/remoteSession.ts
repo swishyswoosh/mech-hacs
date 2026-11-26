@@ -2,6 +2,7 @@ import type { ControllerSession } from "../app/session/ControllerSession.ts";
 import type { AppSnapshot, LocalSource, SessionSnapshot } from "../app/session/types.ts";
 import type { Command, CommandAccess } from "../core/index.ts";
 import { SessionStore } from "../app/session/store.ts";
+import {canDemonstrate} from '../app/session/DemoSession.ts';
 import { ManualMotionLease } from "../app/session/ManualMotion.ts";
 import { TelemetryEventStream } from "../core/telemetryEvents.ts";
 import { sounds } from "../core/catalogs.ts";
@@ -38,6 +39,7 @@ type Options = {
   fetch?: typeof fetch;
   clientId?: string;
   subscribeChanges?: (changed: () => void) => () => void;
+  subscribeInvalidation?: (changed: () => void) => () => void;
 };
 type RefreshKind = "snapshot" | "shared";
 type RefreshWork = {
@@ -56,6 +58,14 @@ const unavailable = () => new Error("This capability is unavailable in remote co
 /** The service owns the transport and effect admission. Failed client releases
  * remain blocked until an explicit STOP succeeds. */
 export class RemoteSession implements ControllerSession {
+  get localPreferences() {
+    const prefix=`mech.remote.${encodeURIComponent(this.base)}.${encodeURIComponent(this.principal??'anonymous')}.${encodeURIComponent(this.droid??'unselected')}.`;
+    return {
+      load:(key:string)=>globalThis.localStorage?.getItem(prefix+key)??null,
+      save:(key:string,value:string)=>{globalThis.localStorage.setItem(prefix+key,value);},
+    };
+  }
+  private principal?:string;
   readonly mode = "remote" as const;
   motionAvailable = false;
   get parked() { return this.snapshot.parked === true; }
@@ -139,6 +149,8 @@ export class RemoteSession implements ControllerSession {
   private heartbeat?: ReturnType<typeof setInterval>;
   private heartbeatGeneration = 0;
   private stream?: EventSource;
+  private subscribeInvalidation?: Options["subscribeInvalidation"];
+  private unsubscribeInvalidation?:()=>void;
   private subscribeChanges?: Options["subscribeChanges"];
   private unsubscribeChanges?: () => void;
   private catalogs = new Map<string, CatalogItem[]>();
@@ -147,6 +159,7 @@ export class RemoteSession implements ControllerSession {
     this.fetcher = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.clientId = options.clientId ?? requestId();
     this.subscribeChanges = options.subscribeChanges;
+    this.subscribeInvalidation=options.subscribeInvalidation;
     this.motion = new RemoteMotion((path, method, body) => this.request(path, method, body), this.clientId, error => this.fail(`Motion STOP required: ${String(error)}. Connection retained.`), () => this.cancelLocalSources());
   }
   /** Retained HMR instances do not run a new constructor. Migrate local fences
@@ -195,10 +208,12 @@ export class RemoteSession implements ControllerSession {
   async initialize() {
     const session = await this.request<{
       authenticated: boolean;
+      principal?:string;
       csrf_token: string;
     }>("session");
     if (!session.authenticated) throw Error("Sign in to the local service.");
     this.csrf = session.csrf_token;
+    this.principal=session.principal;
   }
   async login(token: string) {
     await this.request("session", "POST", { token });
@@ -307,6 +322,7 @@ export class RemoteSession implements ControllerSession {
     for (const listener of this.listeners) listener();
   }
   private accept(value: { session: SessionSnapshot; name: string; droid_id: string; capabilities?: {motion?: boolean; driveStopUnconfirmed?: boolean; telemetry?: boolean; lightFrames?: boolean}; motion?: {client_id?: string; transitioning?: boolean} }) {
+    const wasOffline=canDemonstrate(this.snapshot);
     if (this.parkLock) value = {...value, session:{...value.session, parked:true}};
     this.motionSupported = value.capabilities?.motion === true;
     const motionAvailable = this.motionSupported && !value.session.parked && value.capabilities?.driveStopUnconfirmed !== true;
@@ -345,6 +361,8 @@ export class RemoteSession implements ControllerSession {
         state: state === "failed" ? "failed" : state === "paused" ? "paused" : session.safety.state,
       },
     });
+    if(canDemonstrate(this.snapshot)) this.stopPolling();
+    else if(wasOffline && this.running) this.start();
   }
   private scheduleRefresh(
     kind: RefreshKind,
@@ -425,6 +443,8 @@ export class RemoteSession implements ControllerSession {
     });
   }
   start() {
+    const offline=canDemonstrate(this.snapshot);
+    if(offline)this.stopPolling();
     this.running = true;
     const changed = () => {
       void this.refresh().catch((error) => {
@@ -438,7 +458,9 @@ export class RemoteSession implements ControllerSession {
         this.fail(`Shared settings refresh failed: ${String(error)}`);
       });
     };
-    if (this.subscribeChanges && !this.unsubscribeChanges)
+    if(this.subscribeInvalidation&&!this.unsubscribeInvalidation)
+      this.unsubscribeInvalidation=this.subscribeInvalidation(()=>{if(canDemonstrate(this.snapshot))sharedChanged();});
+    if (!offline && this.subscribeChanges && !this.unsubscribeChanges)
       this.unsubscribeChanges = this.subscribeChanges(sharedChanged);
     if (!this.subscribeChanges && !this.stream && typeof EventSource !== "undefined") {
       this.stream = new EventSource(new URL("events", this.base), { withCredentials: true });
@@ -448,7 +470,7 @@ export class RemoteSession implements ControllerSession {
       for (const type of ["resync_required", "catalog.changed"])
         this.stream.addEventListener(type, sharedChanged);
       this.stream.onerror = () => {
-        this.handleWindowBlur(true);
+        if(!canDemonstrate(this.snapshot))this.handleWindowBlur(true);
       };
     }
     this.startHeartbeat();
@@ -458,7 +480,12 @@ export class RemoteSession implements ControllerSession {
     clearInterval(this.heartbeat);
     this.heartbeat = undefined;
   }
+  private stopPolling() {
+    this.stopHeartbeat();
+    this.unsubscribeChanges?.();this.unsubscribeChanges=undefined;
+  }
   private startHeartbeat() {
+    if (canDemonstrate(this.snapshot)) { this.stopHeartbeat(); return; }
     if (!this.running || this.focusPaused || this.heartbeat || !this.droid) return;
     const generation = (this.heartbeatGeneration = (this.heartbeatGeneration ?? 0) + 1);
     const droid = this.droid;
@@ -497,6 +524,7 @@ export class RemoteSession implements ControllerSession {
     this.stream = undefined;
     this.unsubscribeChanges?.();
     this.unsubscribeChanges = undefined;
+    this.unsubscribeInvalidation?.();this.unsubscribeInvalidation=undefined;
   }
   private fail(detail: string) {
     this.stopFailure = detail;
@@ -531,6 +559,7 @@ export class RemoteSession implements ControllerSession {
     this.focusGeneration = (this.focusGeneration ?? 0) + 1;
     this.focusPaused = true;
     this.cancelLocalSources();
+    if(canDemonstrate(this.snapshot)) {this.stopPolling();return;}
     if (this.focusStop) return;
     this.publish({
       ...this.snapshot,
@@ -550,6 +579,7 @@ export class RemoteSession implements ControllerSession {
     await this.focusStop;
     if (generation !== this.focusGeneration) return;
     this.focusPaused = false;
+    if(canDemonstrate(this.snapshot)) return;
     await this.refresh();
     if (generation === this.focusGeneration && !this.controlBlocked && this.running)
       this.startHeartbeat();

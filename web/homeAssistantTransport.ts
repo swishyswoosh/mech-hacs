@@ -7,9 +7,12 @@ export function createHomeAssistantTransport(host: Window = window) {
     type Pending = { resolve: (response: Response) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
     const pending = new Map<string, Pending>();
     const polls = new Set<ReturnType<typeof setInterval>>();
+    const invalidations=new Set<()=>void>();
     let closed = false;
     const receive = (event: MessageEvent) => {
-        if (event.origin !== origin || event.source !== parent || event.data?.type !== 'mech:response') return;
+        if(event.origin!==origin||event.source!==parent)return;
+        if(event.data?.type==='mech:connection-changed'){for(const changed of invalidations)changed();return;}
+        if(event.data?.type!=='mech:response')return;
         const item = pending.get(event.data.id);
         if (!item) return;
         pending.delete(event.data.id);
@@ -56,6 +59,7 @@ export function createHomeAssistantTransport(host: Window = window) {
     };
     return {
         fetch: fetcher,
+        subscribeInvalidation:(changed:()=>void)=>{invalidations.add(changed);return ()=>{invalidations.delete(changed);};},
         // Cached HA reads only. Polling neither starts discovery nor touches the droid.
         subscribeChanges: (changed: () => void) => {
             if (closed) return () => {};
@@ -70,6 +74,7 @@ export function createHomeAssistantTransport(host: Window = window) {
             closed = true;
             for (const timer of polls) clearInterval(timer);
             polls.clear();
+            invalidations.clear();
             host.removeEventListener('message', receive);
             for (const item of pending.values()) {
                 clearTimeout(item.timer);

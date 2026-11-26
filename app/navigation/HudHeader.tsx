@@ -63,7 +63,7 @@ export function HudHeader({
   const nameRead = identity ? readOptionalPreference(session, `droidName.v1.${encodeURIComponent(identity)}`, 'droid name') : {value: null};
   const droidLabel = nameRead.value
     || snapshot.connection.droidName || "R2 CONTROL";
-  const connected = !["disconnected", "sleeping", "awaiting-restart"].includes(
+  const connected = !snapshot.demo && !["disconnected", "sleeping", "awaiting-restart"].includes(
     snapshot.state,
   );
   const status = paused && snapshot.safety.state !== "failed"
@@ -139,13 +139,13 @@ export function HudHeader({
               </HudText>
             )}
           </View>
-          <StatusPill
+          {snapshot.demo ? <Pressable accessibilityRole="button" accessibilityLabel="DEMO: Find a droid" onPress={()=>navigate('launch')} style={{minHeight:32,justifyContent:'center'}}><HudText kind="mono" style={{fontSize:11,color:colors.primary}}>DEMO</HudText></Pressable> : <StatusPill
             state={status}
             activity={snapshot.activity.label}
             onPress={status === "disconnected" ? () => navigate("launch") : undefined}
-          />
+          />}
           <View style={{ flex: 1 }} />
-          {(["ready", "paused", "stopping"].includes(snapshot.state) ||
+          {!snapshot.demo && (["ready", "paused", "stopping"].includes(snapshot.state) ||
             (snapshot.state === "failed" && !!snapshot.battery)) && (
             <BatteryStatus
               session={session}
@@ -225,7 +225,7 @@ export function HudHeader({
           {(connected || route !== "launch") && (
             <StopButton
               onPress={onStop}
-              disabled={!connected}
+              disabled={!connected && !snapshot.demo}
               compact
               prominent={connected && (["cockpit", "animations", "paths"].includes(route) || snapshot.safety.motionArmed || !!snapshot.activity.sources.automation || !!snapshot.activity.sources.experience || ["failed", "stopping"].includes(snapshot.safety.state))}
               stopping={snapshot.safety.state === "stopping"}

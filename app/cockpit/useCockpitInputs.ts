@@ -7,6 +7,7 @@ import type { DriveSource } from "./ManualControls.ts";
 import type { HudPreferences } from "../library/preferences.ts";
 import { startCockpitGamepad } from "../platform/startCockpitGamepad";
 type Props = {
+  demo?:boolean;
   enabled: boolean;
   prefs: HudPreferences;
   begin: (source: DriveSource) => boolean;
@@ -73,7 +74,7 @@ export function useCockpitInputs(props: Props) {
   }, [props.enabled]);
   useEffect(() => props.registerCancel(revoke), [props.registerCancel]);
   useEffect(() => {
-    const timer = setInterval(() => {
+    const timer = props.demo ? undefined : setInterval(() => {
       if (latest.current.enabled && domeDirection.current)
         latest.current.dome(domeDirection.current * 5);
     }, 100);
@@ -117,6 +118,7 @@ export function useCockpitInputs(props: Props) {
       }
       point("keyboard", result.point);
       domeDirection.current = result.dome ?? 0;
+      if(props.demo && down && domeDirection.current)latest.current.dome(domeDirection.current*5);
     };
     const down = (e: KeyboardEvent) => key(e, true),
       up = (e: KeyboardEvent) => key(e, false),

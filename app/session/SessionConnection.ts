@@ -232,21 +232,24 @@ export abstract class SessionConnection extends SessionState {
         });
       }
     } catch (error) {
+      const failedIntent=this.sensorIntent, ownedController=this.controller===controller && !!controller;
+      let disconnected = !controller && !this.controller;
       try {
         if (this.controller === controller && controller) {
           this.controller = undefined;
           await controller.disconnect();
+          disconnected = true;
         } else if (controller) {
           await this.closing;
         }
       } finally {
         this.releaseOwnership(intent);
       }
-      if (intent === this.sensorIntent)
+      if (intent === this.sensorIntent || (ownedController && disconnected && failedIntent === this.sensorIntent && !this.controller))
         this.publish({
-          // Selection/permission failures have no controller to stop. Retain the
-          // error for the caller without presenting a failed physical STOP.
-          state: !controller && !this.controller ? "disconnected" : "failed",
+          // Confirmed teardown permits offline controls; retained or superseded
+          // connections keep their existing failure and ownership state.
+          state: disconnected ? "disconnected" : "failed",
           detail: String(error),
         });
       if (disconnectedDuring && !restartDisconnect)

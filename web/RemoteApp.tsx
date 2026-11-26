@@ -155,8 +155,6 @@ export function RemoteApp({ port, ControllerComponent, homeAssistant = false }: 
             {!homeAssistant && <button disabled={busy} onClick={() => void logout()}>Sign out</button>}
             {error && <span role="alert">{error}</span>}
         </div>
-        {droids.length
-            ? <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}><ControllerComponent key={snapshot.connection.droidId} port={port}/></div>
-            : <main style={{ padding: 24 }}>No enrolled droids are available for this account.</main>}
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}><ControllerComponent port={port}/></div>
     </div>;
 }

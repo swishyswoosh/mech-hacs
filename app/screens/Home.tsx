@@ -73,7 +73,7 @@ export function Home({
       <R2Figure
         size={figureSize}
         compact={nativeLandscape}
-        observedAngle={snapshot.telemetry.observedDomeAngle}
+        observedAngle={snapshot.demo?.dome ?? snapshot.telemetry.observedDomeAngle}
         lights={figure.lights}
         stance={figure.stance}
         onDome={() => onNavigate("dome")}

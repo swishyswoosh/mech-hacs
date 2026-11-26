@@ -31,7 +31,7 @@ export function ConnectionSettings({
       </View>
       <HudText muted style={{fontSize:12}}>{snapshot.detail}</HudText>
       </View>
-      {["disconnected", "sleeping", "awaiting-restart"].includes(
+      {snapshot.demo || ["disconnected", "sleeping", "awaiting-restart"].includes(
         snapshot.state,
       ) ? (
         <HudButton style={{minHeight:34,paddingVertical:5}} label="Find or reconnect a droid" onPress={onConnect} />

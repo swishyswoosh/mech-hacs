@@ -35,3 +35,23 @@ test('HA host denies nonadmin access and teardown releases a tracked controller 
  assert.equal(f.calls.length,count);assert.equal(f.replies.at(-1).message.response.status,503);
  assert.ok(!JSON.stringify(f.calls).includes('connection.disconnect'));
 });
+test('connection state pushes invalidate offline demos without polling or telemetry traffic',()=>{
+ const f=fixture();const hass=f.panel._hass;
+ const entity={state:'disconnected',attributes:{mech_droid_id:'r2'}};
+ f.panel.hass={...hass,states:{'sensor.droid_connection':entity}};
+ assert.equal(f.replies.at(-1).message.type,'mech:connection-changed');const count=f.replies.length;
+ f.panel.hass={...hass,states:{'sensor.droid_connection':entity,'sensor.other':{state:'new',attributes:{}}}};
+ assert.equal(f.replies.length,count);
+ f.panel.hass={...hass,states:{'sensor.droid_connection':{...entity,state:'connected'}}};
+ assert.equal(f.replies.length,count+1);assert.deepEqual(f.calls,[]);
+});
+test('confirmed disconnect forgets old heartbeat leases and fences late replies without a STOP',async()=>{
+ const f=fixture();const body={client_id:'tab',droid_id:'r2',visible:true};
+ await f.panel.receive(f.request('beat','ui/heartbeat',body));assert.equal(f.panel.clients.size,1);
+ let finish;f.panel._hass.callWS=()=>new Promise(resolve=>{finish=resolve;});
+ const pending=f.panel.receive(f.request('late','ui/heartbeat',body));
+ f.panel.hass={...f.panel._hass,states:{'sensor.connection':{state:'disconnected',attributes:{mech_droid_id:'r2'}}}};
+ assert.equal(f.panel.clients.size,0);finish({status:200,body:{}});await pending;
+ assert.equal(f.panel.clients.size,0);await f.panel.release();
+ assert.equal(f.calls.length,1,'only the original heartbeat reached HA');
+});

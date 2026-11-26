@@ -14,6 +14,7 @@ export const port: RemoteSession =
           base: new URL("/mech/api/v1/", location.origin).href,
           fetch: bridge.fetch,
           subscribeChanges: bridge.subscribeChanges,
+          subscribeInvalidation: bridge.subscribeInvalidation,
         }
       : {},
   );

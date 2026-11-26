@@ -144,6 +144,7 @@ function Shell({
   const navigationPending = useRef(false);
   const [navigationVersion, setNavigationVersion] = useState(0);
   const notify = (text: string) => {
+    if(session.store.getSnapshot().demo) return;
     if (!shouldShowComlinkMessage(text, session.store.getSnapshot().safety.state === "failed")) return;
     setNotes((old) => (old[0] === text ? old : [text, ...old].slice(0, 50)));
     setToast(text);
@@ -172,7 +173,7 @@ function Shell({
   useEffect(() => {
     const observe = () => {
       const s = session.store.getSnapshot();
-      navigator.connection(s.state, s.connection.epoch);
+      navigator.connection(s.demo ? 'disconnected' : s.state, s.connection.epoch);
     };
     observe();
     return session.store.subscribe(observe);
@@ -258,7 +259,7 @@ function Shell({
       setActionBusy(false);
     }
   };
-  const connected = !["disconnected", "sleeping", "awaiting-restart"].includes(
+  const connected = !snapshot.demo && !["disconnected", "sleeping", "awaiting-restart"].includes(
     snapshot.state,
   );
   const legacy = route !== "home" && route !== "launch";
@@ -354,7 +355,7 @@ function Shell({
                   availableHeight={homeHeight - 16}
                   session={session}
                   snapshot={snapshot}
-                  figure={figure}
+                  figure={snapshot.demo ?? figure}
                   onStop={onStop}
                   depot={depot}
                   onNavigate={navigate}

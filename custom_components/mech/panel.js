@@ -4,12 +4,22 @@ class MechControllerPanel extends HTMLElement {
     super();
     this.attachShadow({mode: "open"});
     this.clients = new Map();
+    this.leaseEpochs = new Map();
     this.onMessage = event => this.receive(event);
     this.onHidden = () => { if (document.hidden) void this.release(); };
   }
   set hass(value) {
     const previous = this._hass;
     this._hass = value;
+    const connections = states => JSON.stringify(Object.entries(states ?? {})
+      .filter(([, entity]) => entity.attributes?.mech_droid_id)
+      .map(([id, entity]) => [id, entity.state]).sort(([a], [b]) => a.localeCompare(b)));
+    for (const entity of Object.values(value?.states ?? {})) {
+      if (entity.attributes?.mech_droid_id && entity.state === "disconnected")
+        this.forgetDroid(entity.attributes.mech_droid_id);
+    }
+    if (previous && connections(previous.states) !== connections(value?.states))
+      this.frame?.contentWindow?.postMessage({type: "mech:connection-changed"}, location.origin);
     if (previous?.connection && (!value?.connection || previous.connection !== value.connection)) void this.release(previous);
   }
   connectedCallback() {
@@ -39,6 +49,10 @@ class MechControllerPanel extends HTMLElement {
     document.removeEventListener("visibilitychange", this.onHidden);
     void this.release();
   }
+  forgetDroid(id) {
+    this.leaseEpochs.set(id, (this.leaseEpochs.get(id) ?? 0) + 1);
+    for (const [key, client] of this.clients) if (client.droid_id === id) this.clients.delete(key);
+  }
   async release(hass = this._hass) {
     const clients = [...this.clients.values()];
     this.clients.clear();
@@ -49,12 +63,15 @@ class MechControllerPanel extends HTMLElement {
     const {id, request} = event.data;
     if (typeof id !== "string" || id.length > 128 || !request || typeof request.path !== "string" || !["GET", "POST", "PUT"].includes(request.method)) return;
     let response;
+    const droid = request.body?.droid_id, epoch = this.leaseEpochs.get(droid) ?? 0;
     try {
       if (!this._hass?.user?.is_admin) throw Error("An authenticated Home Assistant administrator is required.");
       // Construct the permitted command explicitly; never forward arbitrary WS types.
       response = await this._hass.callWS({type: "mech/request", path: request.path, method: request.method,
         ...(request.body === undefined ? {} : {body: request.body}), ...(request.key === undefined ? {} : {key: request.key})});
-      if (request.path === "ui/heartbeat" && response.status === 200) {
+      const selected = /^droids\/([^/]+)$/.exec(request.path);
+      if (selected && response.body?.session?.state === "disconnected") this.forgetDroid(decodeURIComponent(selected[1]));
+      if (request.path === "ui/heartbeat" && response.status === 200 && epoch === (this.leaseEpochs.get(droid) ?? 0)) {
         const body = request.body;
         this.clients.set(`${body.droid_id}:${body.client_id}`, {droid_id: body.droid_id, client_id: body.client_id});
       }

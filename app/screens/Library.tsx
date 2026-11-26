@@ -23,6 +23,7 @@ import { HudText } from "../theme/Theme.tsx";
 import { libraryPage } from "../library/libraryPage.ts";
 import { RainbowAnimation } from "../library/rainbow.ts";
 import { LibraryPlayback } from "../library/playback.ts";
+import {useSessionSnapshot} from '../session/hooks.ts';
 import {
   libraryItems,
   libraryItem,
@@ -56,6 +57,7 @@ export function Library({
   onHome?: () => void;
 }) {
   const active = useAppActive();
+  const demo=useSessionSnapshot(session).demo;
   const colors = useColors();
   const s = useThemedStyles(make_s);
   const { inputPalette, inputSurface } = inputTheme(colors);
@@ -121,10 +123,10 @@ export function Library({
     }
   }, [ready, playback]);
   useEffect(() => {
-    if (!active) return;
+    if (!active || demo) return;
     const timer = setInterval(() => setClock(Date.now()), 500);
     return () => clearInterval(timer);
-  }, [active]);
+  }, [active, !!demo]);
   const state = playback.state;
   const visible = searchLibrary({
     kind,
@@ -631,7 +633,8 @@ export function Library({
               onPress={() => void play(undefined, "audio")}
             />
           </View>
-          {state && !(Platform.OS === "android" && kind === "sounds") && (
+          {demo?.playback && <HudText kind="mono" style={{fontSize:12}}>Demo · {libraryItems.find(item=>item.kind===demo.playback!.kind && (item.kind==='sound'?item.sector:item.id)===demo.playback!.id)?.name ?? 'Playback'} playing</HudText>}
+          {!demo && state && !(Platform.OS === "android" && kind === "sounds") && (
             <View accessibilityLiveRegion="polite" style={{ gap: 3 }}>
               <HudText style={{ fontSize: 12 }}>
                 {state.name} ·{" "}

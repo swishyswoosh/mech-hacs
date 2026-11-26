@@ -58,7 +58,7 @@ export function usePathEditor(
     stop();
   }, [stopToken]);
   useEffect(() => {
-    const timer = setInterval(() => setRun({ ...traversal.tick(performance.now()) }), 50);
+    const timer = port.demoActive !== undefined ? undefined : setInterval(() => setRun({ ...traversal.tick(performance.now()) }), 50);
     const pause = () => setRun({ ...traversal.pause(performance.now()) });
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") pause();

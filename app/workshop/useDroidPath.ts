@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DroidPathRunner } from "../../core/pathRunner.ts";
+import {DemoPathRunner} from '../session/DemoPlayback.ts';
 import type { DroidPathState } from "../../core/pathRunner.ts";
 import type { PathsProps } from "../screens/Paths.tsx";
 import type { PathDraft } from "../../core/automation.ts";
@@ -9,7 +10,7 @@ export function useDroidPath(props: PathsProps) {
   const [state, setState] = useState<DroidPathState>({ status: "idle", progress: 0, segment: 0 });
   const [runner] = useState(
     () =>
-      new DroidPathRunner(
+      props.snapshot.demo ? new DemoPathRunner(setState,()=>props.port.demoActive===true) : new DroidPathRunner(
         props.port,
         (next) => {
           setState(next);

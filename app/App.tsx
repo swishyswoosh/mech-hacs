@@ -3,7 +3,10 @@ import { prepareTaskSwitch } from "./navigation/prepareTaskSwitch.ts";
 import { ManualTools } from "./cockpit/ManualTools.tsx";
 import { ConnectionSettings } from "./screens/ConnectionSettings.tsx";
 import { SensorCaptureProvider } from "./workshop/SensorCapture.tsx";
-import React, { useCallback, useState, useSyncExternalStore, useEffect } from "react";
+import React, { useCallback, useState, useSyncExternalStore, useEffect, useMemo } from "react";
+import {View,Text,Pressable,Platform} from 'react-native';
+import { DemoBoundary } from './session/DemoBoundary.ts';
+import {useAppActive} from './platform/useAppActive.ts';
 import { ControllerShell } from "./navigation/ControllerShell.tsx";
 import type { ScreenContext } from "./navigation/ControllerShell.tsx";
 import { pauseGateFor } from "./navigation/PauseGate.ts";
@@ -24,7 +27,29 @@ import type { InterfacePreferences } from "./preferences.ts";
 import type { Command } from "../core/index.ts";
 import { requiresMotionArm } from "../core/index.ts";
 import type { AutomationOwnerPanel } from "./session/runningSources.ts";
-export function ControllerApp({
+export function ControllerApp(props: {port:ControllerSession;platform?:'web'|'android';onAppearanceChange?:(appearance:'light'|'dark')=>void}) {
+  const boundary=useMemo(()=>new DemoBoundary(props.port),[props.port]);
+  useEffect(()=>boundary.attach(),[boundary]);
+  const view=useSyncExternalStore(boundary.subscribe,boundary.getSnapshot,boundary.getSnapshot);
+  return <View style={{flex:1,minHeight:0}}>
+    {!!view.error && <View style={{padding:8,backgroundColor:'#211b25',flexDirection:'row',gap:8}}><Text accessibilityRole="alert" style={{color:'#fff',flex:1}}>{view.error}</Text><Pressable accessibilityRole="button" accessibilityLabel="Dismiss connection error" onPress={()=>boundary.clearError()}><Text style={{color:'#fff'}}>Dismiss</Text></Pressable></View>}
+    {view.pending ? <ConnectionProgress port={props.port}/> : <SessionApp key={view.version} {...props} port={view.session}/>}
+  </View>;
+}
+function ConnectionProgress({port}:{port:ControllerSession}) {
+  const snapshot=useSessionSnapshot(port);
+  const [error,setError]=useState('');
+  const act=(work:()=>Promise<unknown>)=>{void work().catch(e=>setError(String(e)));};
+  return <View style={{flex:1,justifyContent:'center',alignItems:'center',gap:12,backgroundColor:'#101318'}}>
+    <Text style={{color:'#fff'}}>Connecting · applying saved settings…</Text>
+    <Text accessibilityRole="alert" style={{color:'#fff'}}>{error||snapshot.stopFailure||snapshot.detail||snapshot.state}</Text>
+    <View style={{flexDirection:'row',gap:20}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="STOP" onPress={()=>act(()=>port.stop())} style={{padding:12,backgroundColor:'#b51e23'}}><Text style={{color:'#fff'}}>STOP</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Disconnect droid" onPress={()=>act(()=>port.disconnect())} style={{padding:12}}><Text style={{color:'#fff'}}>Disconnect</Text></Pressable>
+    </View>
+  </View>;
+}
+function SessionApp({
   port,
   platform = "web",
   onAppearanceChange,
@@ -42,6 +67,14 @@ export function ControllerApp({
     [recheck, setRecheck] = useState(false);
   useEffect(() => {onAppearanceChange?.(preferences.theme === "light" ? "light" : "dark");}, [preferences.theme, onAppearanceChange]);
   const snapshot = useSessionSnapshot(port);
+  const active=useAppActive();
+  useEffect(()=>{if(snapshot.demo){if(active)void port.handleWindowFocus();else port.handleWindowBlur(true);}},[port,active,!!snapshot.demo]);
+  useEffect(()=>{
+    if(!snapshot.demo||Platform.OS!=='web')return;
+    const blur=()=>port.handleWindowBlur(true),focus=()=>{void port.handleWindowFocus();};
+    window.addEventListener('blur',blur);window.addEventListener('focus',focus);
+    return ()=>{window.removeEventListener('blur',blur);window.removeEventListener('focus',focus);};
+  },[port,!!snapshot.demo]);
   useEffect(() => {
     setPreferences(loadInterface(port));
   }, [port, snapshot.preferencesRevision]);

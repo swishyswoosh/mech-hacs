@@ -176,6 +176,7 @@ export function Cockpit({
     onStop();
   };
   const input = useCockpitInputs({
+    demo:!!snapshot.demo,
     enabled: ready && !portrait && !wizard,
     prefs,
     begin,

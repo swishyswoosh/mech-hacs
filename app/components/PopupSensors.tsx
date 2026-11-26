@@ -10,7 +10,7 @@ export function PopupSensors({kind, snapshot}: {kind: "dome" | "stance"; snapsho
   const colors = useColors(), active = useAppActive();
   const window = useRef(new CockpitDisplayWindow());
   const [display, setDisplay] = useState<{snapshot: AppSnapshot | undefined; now: number}>(() => ({snapshot, now: Date.now()}));
-  const connected = ["ready", "paused"].includes(snapshot.state);
+  const connected = !snapshot.demo && ["ready", "paused"].includes(snapshot.state);
   useEffect(() => { window.current.add(snapshot); }, [snapshot]);
   useEffect(() => {
     if (!active || !connected) return;

@@ -46,6 +46,7 @@ function useCapture(
     [port, recording, trace, recordingFields.join("|")],
   );
   useEffect(() => {
+    if(port.demoActive !== undefined)return;
     const timer = setInterval(() => {
       if (dirty.current) {
         dirty.current = false;

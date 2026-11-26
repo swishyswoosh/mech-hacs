@@ -14,13 +14,13 @@ export function CockpitSensors(){
   const colors = useColors();
 
  const {height}=useWindowDimensions();
- const low=Platform.OS === "android" && height<600;
+ const low=height<500 || (Platform.OS === "android" && height<600);
  const live=useContext(AttitudeContext),{largeLabels}=useContext(HudTheme);
  const scale=low?0.78:largeLabels?1.2:1;
  const window=useRef(new CockpitDisplayWindow());
  const [{snapshot,now},setDisplay]=useState(()=>({snapshot:live,now:Date.now()}));
  useEffect(()=>{window.current.add(live);},[live]);
- useEffect(()=>{if(!active)return;const timer=setInterval(()=>{const now=Date.now();setDisplay({snapshot:window.current.read(now),now});},1000);return()=>clearInterval(timer);},[active]);
+ useEffect(()=>{if(!active||live?.demo)return;const timer=setInterval(()=>{const now=Date.now();setDisplay({snapshot:window.current.read(now),now});},1000);return()=>clearInterval(timer);},[active,!!live?.demo]);
  const display=cockpitDisplaySnapshot(live,snapshot);
  const rows=cockpitSensorRows(display,now).map(row=>row.label==='DOME'?{...row,value:formatDomeDegrees(observedDomeDegrees(live))}:row);if(!rows.length)return null;
  const renderReading=(row:typeof rows[number],health=false)=><View key={row.label} accessibilityLabel={`${row.label}: ${row.value}`} accessibilityHint={row.hint} style={{width:sensorWidths[row.label]*scale,flexGrow:0,flexShrink:0,flexDirection:health?'row':'column',alignItems:health?'center':'flex-start',justifyContent:health?'space-between':'flex-start',gap:health?4:0}}>

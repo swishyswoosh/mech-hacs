@@ -1,3 +1,4 @@
+import {DemoProtocolRunner} from '../session/DemoPlayback.ts';
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
 import { inputTheme } from "../theme/appearance.ts";
@@ -181,7 +182,7 @@ export function AutomationPanels({
   callbacks.current = { onRunning, onMessage };
   const [runner] = useState(
     () =>
-      new AutomationRunner(
+      snapshot.demo ? new DemoProtocolRunner(port,setRun) : new AutomationRunner(
         {
           get parked() { return port.parked; },
           acquireSourceLease: port.acquireSourceLease

@@ -88,7 +88,7 @@ export function CockpitSurface(p: Props) {
 
   const { height, width } = useWindowDimensions();
   const [surface, setSurface] = useState({ width, height: 400 });
-  const low = Platform.OS === "android" && height < 600;
+  const low = height < 500 || (Platform.OS === "android" && height < 600);
   const compact = surface.height < 560;
   const tight = compact && surface.width < 750;
   const [customizing, setCustomizing] = useState(false);

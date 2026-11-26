@@ -8,6 +8,7 @@ import { useDroidPath } from "../workshop/useDroidPath.ts";
 import { PathRunControls } from "../workshop/PathRunControls.tsx";
 import { usePathEditor } from "../workshop/usePathEditor.ts";
 import { PathCanvas } from "../workshop/PathCanvas.tsx";
+import {previewPosition} from '../workshop/pathEditor.ts';
 import { WaypointInspector } from "../workshop/WaypointInspector.tsx";
 import { PathSettings } from "../workshop/PathSettings.tsx";
 import { PathTransfer } from "../workshop/PathTransfer.tsx";
@@ -29,7 +30,11 @@ export function Paths(props: PathsProps) {
   const { width,height } = useWindowDimensions();
   const compact=Platform.OS==="android"&&width>height&&height<600;
   const live = useDroidPath(props);
-  const editor = usePathEditor(props, () => void live.stop());
+  const draftEditor = usePathEditor(props, () => void live.stop());
+  const editor = props.snapshot.demo ? {...draftEditor,
+    position:previewPosition(draftEditor.points,live.state.progress,Number(draftEditor.orientation)||0),
+    run:{status:live.state.status==='running'?'running' as const:live.state.status==='completed'?'completed' as const:'idle' as const,progress:live.state.progress},
+  } : draftEditor;
   const [details, setDetails] = useState<"waypoints" | "route" | null>(null);
   const wide = width >= 600 || width > height;
   const detailButtons = (

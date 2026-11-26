@@ -22,6 +22,12 @@ class MechSensor(MechEntity, SensorEntity):
         self.entity_description = description
 
     @property
+    def extra_state_attributes(self):
+        if self.entity_description.key == "connection":
+            return {"mech_droid_id": self.droid_id}
+        return None
+
+    @property
     def available(self):
         if self.entity_description.key == "battery_voltage":
             return super().available and self.snapshot.get("connection") == "connected" and self.native_value is not None

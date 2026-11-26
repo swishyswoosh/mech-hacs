@@ -86,9 +86,10 @@ export function useSensorTools({
   );
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
+    if(snapshot.demo)return;
     const timer = setInterval(() => setClock(Date.now()), 500);
     return () => clearInterval(timer);
-  }, []);
+  }, [!!snapshot.demo]);
   const sensors = snapshot.sensors,
     ready = snapshot.state === "ready";
   const button = (title: string, run: () => void, disabled = false) => (
