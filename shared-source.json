@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "126c252509bb7a315f3088d4288f6a11991b8342",
+  "commit": "58d4ad5b1d01c6e0ae75e3b407872de9a26eb048",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "848badebfce23063dbb227b6de747b65daf744d4f2708edea993fbfc4f245c67",
@@ -48,7 +48,7 @@
     "app/components/Overlays.tsx": "8058d6d529ea071e91ed4e57b61eb33c9d4d53680344e675132f6866f2b0fd97",
     "app/components/PopupSensors.tsx": "2dcd654b12b745fc366247141a2e72380d98e39ddc767d40f4cb4725511fdc65",
     "app/components/PulseButton.tsx": "860198b6a82f18b2dfffbd50e4135eb04056f4d10d796502f5ddd638ee2ffd77",
-    "app/components/R2Figure.tsx": "cf7d90304e9e2eb8cf6cfff6a3aa63c5efeb38f2e725baf31acb2b5d2ae04785",
+    "app/components/R2Figure.tsx": "485a9c6349b457f78ae7c6cd8869399086867b1005dcbb2b26784c7e4b70f335",
     "app/components/Space.tsx": "8b8b77a5255c64b11f02d370c7f3b2a70ca8c633d5728f6f29437643ff709b0b",
     "app/components/Tooltip.tsx": "6286fc834814dba78ac460fad3ba79c62f9491b58acec88c48f6321baea9a449",
     "app/components/attitudeNote.ts": "e70d821cd84eadbdbc00aa3bf445fbfa16d8ca0f78a847b8ae553913a92c0862",

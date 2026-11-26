@@ -195,22 +195,18 @@ export function R2Figure({
           name: "Dome controls",
           run: onDome,
           top: "0%",
-          value:
-            observedAngle === undefined ? "" : `${Math.round(observedAngle)}°`,
         },
         {
           label: "LIGHTS",
           name: "Dome lights",
           run: onLights,
           top: "33.333%",
-          value: "",
         },
         {
           label: "STANCE",
           name: "Stance controls",
           run: onStance,
           top: "66.666%",
-          value: "",
         },
       ].map(
         (item) =>
@@ -235,11 +231,6 @@ export function R2Figure({
                 <HudText kind="heading" style={[s.marker, compact && {fontSize:11}]}>
                   {item.label}
                 </HudText>
-                {!!item.value && (
-                  <HudText kind="mono" style={{ fontSize: 12 }}>
-                    {item.value}
-                  </HudText>
-                )}
               </View>
             </Pressable>
           ),
