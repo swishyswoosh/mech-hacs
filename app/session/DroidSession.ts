@@ -6,7 +6,47 @@ import { commands, commandClaim, DroidResponseError } from "../../core/index.ts"
 import { SessionOperations } from "./SessionOperations.ts";
 import type { AppPort, ExperienceHandle, LocalSource } from "./types.ts";
 export class DroidSession extends SessionOperations implements AppPort {
-  get motionAvailable() { return !this.controller?.driveStopUnconfirmed; }
+  get parked() { return this.snapshot.parked === true; }
+  get motionAvailable() { return !this.parked && !this.controller?.driveStopUnconfirmed; }
+  private parkWork?: Promise<void>;
+  private parkIntent = 0;
+  override stop(preserveConnection = false): Promise<void> {
+    this.parkIntent = (this.parkIntent ?? 0) + 1;
+    return super.stop(preserveConnection);
+  }
+  setParked(parked: boolean): Promise<void> {
+    if (this.parkWork) return this.parkWork.then(() => parked !== this.parked ? this.setParked(parked) : undefined);
+    this.requireReady();
+    const controller = this.controller!;
+    if (parked) {
+      controller.parked = true;
+      this.publish({parked: true});
+    }
+    const parkIntent = this.parkIntent = (this.parkIntent ?? 0) + 1;
+    const stopping = super.stop(true);
+    const intent = this.sensorIntent;
+    const activity = this.activity.generation;
+    const work = (async () => {
+      await stopping;
+      this.checkIntent(intent);
+      if (this.parkIntent !== parkIntent || this.activity.generation !== activity || this.controller !== controller || this.focusPaused) throw Error('Park transition canceled');
+      if (parked) await this.setStance('two');
+      else {
+        await this.setStance('three');
+        this.checkIntent(intent);
+        if (this.parkIntent !== parkIntent || this.activity.generation !== activity) throw Error('Park transition canceled');
+        controller.parked = false;
+        this.publish({parked: false});
+      }
+    })();
+    this.parkWork = work;
+    const clear = () => {if (this.parkWork === work) this.parkWork = undefined;};
+    void work.then(clear, clear);
+    return work;
+  }
+  private assertNotParked() {
+    if (this.parked) throw Error('Park locks the wheels. Select a numbered gear to drive.');
+  }
   private focusResume?: Promise<void>;
   armMotion() {
     if (this.focusPaused || this.snapshot.state === "paused")
@@ -178,6 +218,7 @@ export class DroidSession extends SessionOperations implements AppPort {
     this.publish({});
   }
   drive(x: number, y: number, speedPercent = 25) {
+    this.assertNotParked();
     this.activity.assertManual(commands.tank(1, 1));
     if (!this.motionAvailable) throw new Error("Drive stop is unconfirmed. Retry STOP before driving.");
     this.driveLoop.drive(x, y, speedPercent);
@@ -309,6 +350,7 @@ export class DroidSession extends SessionOperations implements AppPort {
     } finally {clearTimeout(timer);unsubscribe();}
   }
   pulseDrive(command: Command) {
+    this.assertNotParked();
     if (!this.motionAvailable) throw new Error("Drive stop is unconfirmed. Retry STOP before driving.");
     this.requireReady();
     if (!this.hooks.pulse)
@@ -318,6 +360,7 @@ export class DroidSession extends SessionOperations implements AppPort {
     return this.hooks.pulse(command, false);
   }
   pulseAdvancedDrive(command: Command) {
+    this.assertNotParked();
     if (!this.motionAvailable) throw new Error("Drive stop is unconfirmed. Retry STOP before driving.");
     this.requireReady();
     if (!this.hooks.pulse)
@@ -327,6 +370,7 @@ export class DroidSession extends SessionOperations implements AppPort {
     return this.hooks.pulse(command, true);
   }
   acquireSourceLease(id: string, drive = false) {
+    if (drive) this.assertNotParked();
     if (drive && !this.motionAvailable) throw new Error("Drive stop is unconfirmed. Retry STOP before driving.");
     this.requireReady();
     return this.hooks.acquireSourceLease?.(id, drive) ?? Promise.resolve();

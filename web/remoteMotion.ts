@@ -1,6 +1,6 @@
 class MotionStopError extends Error {}
 
-type Action = 'drive' | 'dome' | 'stance' | 'animation';
+type Action = 'drive' | 'dome' | 'stance' | 'animation' | 'protocol';
 type Demand = { action: Action; parameters: Record<string, unknown>; revision: number };
 type Lease = { path: string; lease_id: string; token?: string };
 type Transport = <T>(path: string, method: string, body: unknown) => Promise<T>;
@@ -30,6 +30,12 @@ export class RemoteMotion {
   get stopping() { return !!this.releasing; }
   get action() { return this.demand?.action; }
   get active() { return !!(this.demand || this.lease || this.work || this.releasing); }
+  progress() {
+    if (this.demand?.action === 'protocol') {
+      if (Date.now() >= this.deadline) throw Error('Protocol progress expired.');
+      this.deadline = Math.min(this.cap, Date.now() + 250);
+    }
+  }
   async set(path: string, action: Action, parameters: Record<string, unknown>, duration: number) {
     const generation = this.generation;
     if (this.releasing) throw Error('Wait for motion STOP to finish.');
@@ -52,7 +58,7 @@ export class RemoteMotion {
           return;
         }
         if (this.work) { this.renewalDue = true; return; }
-        if (Date.now() < this.nextExchangeAt) return;
+        if (this.demand?.action !== 'protocol' && Date.now() < this.nextExchangeAt) return;
         void this.tick(path, current).catch(error => {
           if (current !== this.generation) return;
           this.expired();
@@ -61,7 +67,7 @@ export class RemoteMotion {
       }, 100);
     }
     this.deadline = Math.min(this.cap, Date.now() + duration);
-    if (starting) void this.tick(path, current).catch(() => {});
+    if (starting || (action === 'protocol' && !this.work)) void this.tick(path, current).catch(() => {});
     while (this.sentRevision < revision) {
       if (current !== this.generation) throw Error('Motion start canceled.');
       try {

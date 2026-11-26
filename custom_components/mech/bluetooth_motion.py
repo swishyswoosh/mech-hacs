@@ -5,7 +5,7 @@ import secrets
 import struct
 import time
 
-from .bluetooth_catalog import DATA
+from .bluetooth_catalog import DATA, prepare
 
 WATCHDOG = .250
 MAX_RUN = 60.0
@@ -14,6 +14,24 @@ MAX_RUN = 60.0
 def command_for(action, parameters):
     if not isinstance(parameters, dict):
         raise ValueError('Motion parameters must be an object')
+    if action == 'protocol' and set(parameters) == {'action', 'parameters'}:
+        cue, values = parameters['action'], parameters['parameters']
+        if not isinstance(values, dict):
+            raise ValueError('Invalid protocol cue parameters')
+        if cue in ('dome', 'stance', 'drive'):
+            return command_for(cue, values)
+        if cue == 'animation.play':
+            return command_for('animation', values)
+        if cue in ('sound.play', 'lights.apply'):
+            return prepare(cue, values).command
+        if cue in ('audio.stop', 'animation.stop', 'stance.stop') and not values:
+            return {'audio.stop': (26, 10, b''), 'animation.stop': (23, 43, b''), 'stance.stop': (23, 13, b'\x00')}[cue]
+        if cue == 'heading' and set(values) == {'speed', 'heading', 'flags'}:
+            speed, heading, flags = values['speed'], values['heading'], values['flags']
+            if type(speed) is not int or not 0 <= speed <= 255 or type(heading) is not int or not 0 <= heading <= 359 or flags != 0 or type(flags) is not int:
+                raise ValueError('Invalid heading demand')
+            return 22, 7, bytes([speed]) + heading.to_bytes(2, 'big') + b'\x00'
+        raise ValueError('Unsupported protocol cue')
     if action == 'drive' and set(parameters) == {'left', 'right', 'flags'}:
         left, right, flags = (parameters[k] for k in ('left', 'right', 'flags'))
         if any(type(v) is not int or not 0 <= v <= 255 for v in (left, right)) or type(flags) is not int or flags not in (0, 8, 16, 24):
@@ -126,6 +144,9 @@ class MotionLease:
 
     async def command(self, owner, lease_id, token, action, parameters):
         wire = command_for(action, parameters)
+        self.session.check_park(wire)
+        if wire and wire[0] == 22 and any(wire[2]) and self.session._drive_stop_unconfirmed:
+            raise RuntimeError('Wheel stop is unconfirmed. Retry STOP before driving.')
         self._owns(owner, lease_id)
         if action == 'drive' and any(wire[2][:2]) and self.session._drive_stop_unconfirmed:
             raise RuntimeError('Wheel stop is unconfirmed. Retry STOP before driving.')
@@ -148,8 +169,8 @@ class MotionLease:
         if wire is None:
             return {'state': 'dispatched', 'confirmation': 'none', **self.challenge(owner, lease_id)}
         self.action = action
-        if action == 'drive':
-            self.session._drive_mode = 'tank'
+        if wire and wire[0] == 22:
+            self.session._drive_mode = 'tank' if wire[1] == 8 else 'heading'
         self._sending = True
         generation = self.session._generation
         try:

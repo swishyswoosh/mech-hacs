@@ -183,6 +183,7 @@ export function AutomationPanels({
     () =>
       new AutomationRunner(
         {
+          get parked() { return port.parked; },
           acquireSourceLease: port.acquireSourceLease
             ? (sourceId) => port.acquireSourceLease!(sourceId)
             : undefined,
@@ -298,11 +299,14 @@ export function AutomationPanels({
     });
   const play = (value: Recipe) => {
     const owner: AutomationOwnerPanel =
-        kind === "patrol" ? "Paths & Patrol" : "Sequences",
-      intent = ++startEpoch.current;
+        kind === "patrol" ? "Paths & Patrol" : "Sequences";
     void runner
       .play(value, async () => {
-        await beforeStart?.(owner);
+        // Source replacement synchronously cancels the previous owner, including
+        // its pending start. Fence this fresh intent after that revocation.
+        const starting = beforeStart?.(owner);
+        const intent = ++startEpoch.current;
+        await starting;
         if (!mounted.current || intent !== startEpoch.current)
           throw new Error("Start canceled; use a fresh action.");
         runOwner.current = owner;

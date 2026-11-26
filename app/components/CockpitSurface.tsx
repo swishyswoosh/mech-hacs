@@ -13,6 +13,7 @@ import { HudText } from "../theme/Theme.tsx";
 import type { HudPreferences } from "../library/preferences.ts";
 import { libraryItem } from "../library/catalog.ts";
 type Props = {
+  parked?: boolean;
   prefs: HudPreferences;
   portrait: boolean;
   ready: boolean;
@@ -100,7 +101,7 @@ export function CockpitSurface(p: Props) {
   const soundHeight = Math.max(low?24:36, Math.min(low?48:72,(controlsHeight-(low?30:40))/3,(rightWidth-dialSize-24)/3));
   const stanceHeight = low ? Math.min(36,Math.max(28,controlsHeight*.18)) : 40;
   const stopHeight = low ? Math.min(44,Math.max(32,controlsHeight*.22)) : 52;
-  const gearStep = Math.max(low?18:28,Math.min(low?40:54,(controlsHeight-stanceHeight-stopHeight-(low?12:32))/3));
+  const gearStep = Math.max(low?18:28,Math.min(low?40:54,(controlsHeight-stanceHeight-stopHeight-(low?12:32))/4));
   const shifterWidth=low?64:84;
   const stanceControls = (
               <View
@@ -114,12 +115,12 @@ export function CockpitSurface(p: Props) {
                   backgroundColor: colors.bg,
                 }}
               >
-                {(["two", "three", "waddle"] as const).map((s, i) => (
+                {(["waddle"] as const).map((s) => (
                   <Pressable
                     key={s}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      ["2-leg stance", "3-leg stance", "Waddle stance"][i]
+                      "Waddle stance"
                     }
                     accessibilityState={{
                       selected: s === p.stance,
@@ -135,7 +136,7 @@ export function CockpitSurface(p: Props) {
                       justifyContent: "center",
                       backgroundColor:
                         s === p.stance ? colors.primary : "transparent",
-                      borderRightWidth: i < 2 ? 1 : 0,
+                      borderRightWidth: 0,
                       borderColor: colors.line,
                       opacity: pressed
                         ? 0.65
@@ -153,7 +154,7 @@ export function CockpitSurface(p: Props) {
                           s === p.stance ? colors.onPrimary : colors.textMuted,
                       }}
                     >
-                      {["2-LEG", "3-LEG", "WADDLE"][i]}
+                      WADDLE
                     </HudText>
                   </Pressable>
                 ))}
@@ -234,16 +235,16 @@ export function CockpitSurface(p: Props) {
                 }}
               >
                 <HudText kind="mono" muted style={{ fontSize: 10 }}>
-                  CAP{" "}
+                  {p.parked ? 'PARK' : 'CAP'}{" "}
                   <HudText kind="mono" style={{ fontSize: 11 }}>
-                    {p.prefs.gearSpeeds[p.prefs.gear]}%
+                    {p.parked ? '' : `${p.prefs.gearSpeeds[p.prefs.gear]}%`}
                   </HudText>
                 </HudText>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Calibrate wheels"
                   accessibilityHint="Optional wheel direction calibration"
-                  disabled={!p.ready || p.pulseBusy}
+                  disabled={!p.ready || p.pulseBusy || p.parked}
                   onPress={p.onWheelCheck}
                   style={{minHeight:low?24:32,paddingHorizontal:6,justifyContent:'center',borderWidth:1,borderColor:colors.line2,borderRadius:5,backgroundColor:colors.panel,opacity:!p.ready||p.pulseBusy?0.45:1}}
                 >
@@ -273,17 +274,17 @@ export function CockpitSurface(p: Props) {
             >
               {stanceControls}
               <View style={{alignItems:"center",gap:low?4:8}} >
-                {<View accessibilityLabel="Vertical gear shifter" style={{width:shifterWidth,height:gearStep * 3,borderWidth:1,borderColor:colors.line2,borderRadius:12,backgroundColor:colors.bg}}>
+                {<View accessibilityLabel="Vertical gear shifter" style={{width:shifterWidth,height:gearStep * 4,borderWidth:1,borderColor:colors.line2,borderRadius:12,backgroundColor:colors.bg}}>
                   <View pointerEvents="none" style={{position:"absolute",left:low?44:54,top:gearStep / 2,bottom:gearStep / 2,width:4,borderRadius:2,backgroundColor:colors.line2}} />
-                  {[0,1,2].map((i) => <Pressable key={i} accessibilityRole="button"
-                    accessibilityLabel={`Gear ${i + 1}, ${p.prefs.gearSpeeds[i]} percent speed cap`}
-                    accessibilityState={{selected:p.prefs.gear === i}} onPress={() => p.onGear(i)}
+                  {[-1,0,1,2].map((i) => {const selected=p.parked ? i === -1 : p.prefs.gear === i;return <Pressable key={i} accessibilityRole="button"
+                    accessibilityLabel={i === -1 ? 'Park, two-leg stance, wheels locked' : `Gear ${i + 1}, ${p.prefs.gearSpeeds[i]} percent speed cap`}
+                    accessibilityState={{selected,disabled:i === -1 && !p.ready}} disabled={i === -1 && !p.ready} onPress={() => p.onGear(i)}
                     style={{height:gearStep,width:shifterWidth-2,flexDirection:"row",alignItems:"center",paddingLeft:low?8:10,gap:8}}>
-                    <HudText kind="heading" style={{width:low?16:22,fontSize:low?16:18,color:p.prefs.gear===i?colors.primary:colors.textMuted}}>{i+1}</HudText>
+                    <HudText kind="heading" style={{width:low?16:22,fontSize:low?16:18,color:selected?colors.primary:colors.textMuted}}>{i === -1 ? 'P' : i+1}</HudText>
                     <View pointerEvents="none" style={{width:low?28:32,height:low?28:32,alignItems:"center",justifyContent:"center"}}>
-                      <View style={{width:p.prefs.gear===i?(low?28:32):8,height:p.prefs.gear===i?(low?28:32):8,borderRadius:14,borderWidth:p.prefs.gear===i?3:1,borderColor:p.prefs.gear===i?colors.primaryHi:colors.line2,backgroundColor:p.prefs.gear===i?colors.primary:colors.panel}} />
+                      <View style={{width:selected?(low?28:32):8,height:selected?(low?28:32):8,borderRadius:14,borderWidth:selected?3:1,borderColor:selected?colors.primaryHi:colors.line2,backgroundColor:selected?colors.primary:colors.panel}} />
                     </View>
-                  </Pressable>)}
+                  </Pressable>;})}
                 </View>}
                 <View style={{ alignItems: "center", gap: 9 }}>
                 <Tooltip label={p.stopping ? "Stopping motion" : "Stop motion"}>

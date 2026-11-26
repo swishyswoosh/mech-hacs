@@ -10,6 +10,8 @@ export interface SnapshotSource {
 export interface ControllerSession extends AppPort {
  readonly mode?:'remote';
  readonly motionAvailable?:boolean;
+ readonly parked?:boolean;
+ setParked(parked:boolean):Promise<void>;
  readonly store:SnapshotSource;
  readonly manualMotion:ManualMotionLease;
  authorizedDroids():Promise<Array<{id:string;name:string}>>;

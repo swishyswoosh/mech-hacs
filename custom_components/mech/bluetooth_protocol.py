@@ -120,6 +120,9 @@ class DroidBluetoothSession:
         self._fault = None
         self._stop_failure = None
         self._drive_stop_unconfirmed = False
+        self.parked = False
+        self._park_task = None
+        self._park_generation = 0
         self._sleep_after_failure = False
         self._generation = 0
         self._sequence = 1
@@ -163,6 +166,7 @@ class DroidBluetoothSession:
 
     def snapshot(self):
         return {**self._state, **self.telemetry.snapshot(),
+                'parked': self.parked,
                 'stop_required': self._stop_required or self._state['connection'] != 'disconnected',
                 'drive_stop_unconfirmed': self._drive_stop_unconfirmed,
                 **({'control': 'ready', 'detail': self._stop_failure, 'stop_failure': self._stop_failure}
@@ -206,6 +210,57 @@ class DroidBluetoothSession:
                 future.set_exception(CommandCancelled(message))
         return self._generation
 
+    def check_park(self, command):
+        if command is None:
+            return
+        did, cid, data = command
+        if self.parked and ((did == 22 and cid in (1, 7, 8) and any(data)) or
+                            (did == 23 and (cid == 5 or cid in (10, 45, 47) and data and data[0]))):
+            raise RuntimeError('Park locks the wheels. Select a numbered gear to drive.')
+
+    async def set_parked(self, parked, current=lambda: True):
+        if type(parked) is not bool:
+            raise ValueError('Park must be true or false')
+        if self._park_task:
+            await asyncio.shield(self._park_task)
+            if parked == self.parked:
+                return
+        self._ready()
+        self._park_generation += 1
+        intent = self._park_generation
+        if parked:
+            self.parked = True
+            self._publish()
+
+        async def transition():
+            await self.stop(preserve_park=True)
+            generation = self._generation
+            async with self._operations:
+                self._check(generation)
+                if intent != self._park_generation or not current():
+                    raise CommandCancelled('Park transition canceled')
+                self._ready()
+                if parked:
+                    await self._exchange((23, 13, b'\x02'), generation)
+                else:
+                    await self._exchange((23, 13, b'\x01'), generation)
+                    if intent != self._park_generation or not current():
+                        raise CommandCancelled('Park transition canceled')
+                    self.parked = False
+                self._publish()
+
+        task = self._park_task = asyncio.create_task(transition())
+        def finished(completed):
+            self._observe_background(completed)
+            if self._park_task is completed:
+                self._park_task = None
+        task.add_done_callback(finished)
+        try:
+            await asyncio.shield(task)
+        finally:
+            if task.done() and self._park_task is task:
+                self._park_task = None
+
     def _next_sequence(self):
         for _ in range(254):
             value = self._sequence
@@ -231,6 +286,7 @@ class DroidBluetoothSession:
     async def _exchange(self, command, generation, seq=None):
         self._check(generation)
         did, cid, data = command
+        self.check_park(command)
         seq = self._next_sequence() if seq is None else seq
         future = asyncio.get_running_loop().create_future()
         self._pending = (did, cid, seq, future)
@@ -514,7 +570,9 @@ class DroidBluetoothSession:
         self._unknown_sources = False
         self._activity = None
 
-    async def stop(self):
+    async def stop(self, *, preserve_park=False):
+        if not preserve_park:
+            self._park_generation += 1
         if self._closed:
             raise RuntimeError('Session closed')
         if not self.snapshot()['stop_required'] and not self._fault:

@@ -117,6 +117,18 @@ export function Cockpit({
   };
   const gear = async (index: number) => {
     try {
+    if (index < 0) {
+      input.revoke();
+      await session.setParked(true);
+      setStance('two');
+      cockpitHaptic('gear', current.current.prefs.haptics);
+      return;
+    }
+    if (session.parked) {
+      input.revoke();
+      await session.setParked(false);
+      setStance('three');
+    }
     const next = {
       ...current.current.prefs,
       gear: Math.max(0, Math.min(2, index)) as 0 | 1 | 2,
@@ -172,15 +184,11 @@ export function Cockpit({
     action: (a) => {
       if (a === "stop") stop();
       else if (a === "home") onHome();
-      else if (a === "gearUp") gear(current.current.prefs.gear + 1);
-      else if (a === "gearDown") gear(current.current.prefs.gear - 1);
+      else if (a === "gearUp") gear(session.parked ? 0 : current.current.prefs.gear + 1);
+      else if (a === "gearDown") gear(session.parked ? -1 : current.current.prefs.gear - 1);
       else if (a === "domeCenter") dome(0);
-      else if (a === "stance") {
-        const s = current.current.stance;
-        setDroidStance(
-          s === "two" ? "three" : s === "three" ? "waddle" : "two",
-        );
-      } else if (a.startsWith("slot")) slot(Number(a.slice(4)) - 1);
+      else if (a === "stance") setDroidStance("waddle");
+      else if (a.startsWith("slot")) slot(Number(a.slice(4)) - 1);
     },
     dome: (delta) => dome(current.current.target + delta),
     notify,
@@ -211,6 +219,7 @@ export function Cockpit({
   };
   return (
     <CockpitSurface
+      parked={snapshot.parked === true}
       prefs={prefs}
       portrait={portrait}
       ready={ready}

@@ -335,6 +335,7 @@ export abstract class SessionState {
       sensorPlan: this.sensorManager.plan,
       sensorPlanPending: this.sensorManager.pending,
     };
+    if (this.controller) this.controller.parked = this.snapshot.parked === true;
     if (previous.state !== this.snapshot.state) {
       this.recordLifecycle(this.snapshot.state, this.snapshot.detail ?? "");
       this.telemetry.emit({

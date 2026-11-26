@@ -59,3 +59,18 @@ async def test_sensor_snapshot_supplies_both_readouts_and_heading(live_panel):
     snapshot = (await panel.snapshot('r2'))['session']
     assert snapshot['sensors']['values']['rawGyroscope.x'] == -.1
     assert snapshot['telemetry']['sensors']['values']['attitude.yaw'] == 12.5
+
+async def test_park_route_requires_current_owner_and_survives_focus_release(live_panel):
+    panel, session, gatt = live_panel
+    with pytest.raises(ValueError):
+        await panel.request('other','POST','droids/r2/park',{'client_id':'tab','parked':True},None)
+    assert not session.parked
+    state = await panel.request('admin','POST','droids/r2/park',{'client_id':'tab','parked':True},None)
+    assert state['session']['parked'] is True
+    await panel.request('admin','POST','ui/release',{'client_id':'tab','droid_id':'r2'},None)
+    assert session.parked and gatt.is_connected
+    with pytest.raises(ValueError):
+        await panel.request('admin','POST','droids/r2/park',{'client_id':'tab','parked':False},None)
+    await panel.request('admin','POST','ui/heartbeat',{'client_id':'tab','droid_id':'r2','visible':True},None)
+    state = await panel.request('admin','POST','droids/r2/park',{'client_id':'tab','parked':False},None)
+    assert state['session']['parked'] is False

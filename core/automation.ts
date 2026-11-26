@@ -1,4 +1,5 @@
 import { commands } from './commands.ts';
+import {blockedInPark} from './park.ts';
 import { commandClaim } from './ownership.ts';
 import type { Resource } from './ownership.ts';
 import { stopPlan } from './gates.ts';
@@ -207,6 +208,7 @@ export interface AutomationSensorState {
   values: Record<string, number>;
 }
 export interface AutomationPort extends SourceLeasePort {
+  readonly parked?: boolean;
   sensorState?(): AutomationSensorState | undefined;
   execute(command: Command): Promise<unknown>;
   armMotion(): void;
@@ -378,6 +380,12 @@ export class AutomationRunner {
       for (const event of events) {
         await this.delay(event.at - (performance.now() - started), generation);
         if (!valid() || !sourceLease.pulse()) return;
+        const action = event.step.action;
+        const parkedCommand = actionCommand(action);
+        if (this.port.parked && (action.type === 'drive' || (parkedCommand && blockedInPark(parkedCommand)))) {
+          this.changed({status:'running',name:recipe.name,step:`${event.step.id} · skipped in Park`});
+          continue;
+        }
         const checkDeadline = () => {
           if (event.start && (performance.now() - started - event.at > 250 || performance.now() - started >= event.step.endMs)) throw new Error('Scheduling deadline missed; stale actions cancelled');
         };

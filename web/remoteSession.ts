@@ -6,6 +6,7 @@ import { ManualMotionLease } from "../app/session/ManualMotion.ts";
 import { TelemetryEventStream } from "../core/telemetryEvents.ts";
 import { sounds } from "../core/catalogs.ts";
 import { commands } from "../core/commands.ts";
+import {assertParkAllows} from '../core/park.ts';
 import { arcade } from "../core/drive.ts";
 import { RemoteMotion } from "./remoteMotion.ts";
 import { requestId } from "./requestId.ts";
@@ -57,6 +58,35 @@ const unavailable = () => new Error("This capability is unavailable in remote co
 export class RemoteSession implements ControllerSession {
   readonly mode = "remote" as const;
   motionAvailable = false;
+  get parked() { return this.snapshot.parked === true; }
+  private parkWork?: Promise<void>;
+  private parkLock = false;
+  private localProtocol = false;
+  private replacingSource?: number;
+  private sourceLeases = new Set<string>();
+  setParked(parked: boolean): Promise<void> {
+    if (this.parkWork) return this.parkWork.then(() => parked !== this.parked ? this.setParked(parked) : undefined);
+    if (!this.snapshot.safety.canControl || this.focusPaused) return Promise.reject(Error('Droid is not ready.'));
+    this.cancelLocalSources();
+    this.refreshGeneration++;
+    if (parked) this.parkLock = true;
+    if (parked) { this.motionAvailable = false; this.publish({...this.snapshot, parked:true}); }
+    const generation = this.activityGeneration;
+    const work = (async () => {
+      await this.motion.release();
+      if (generation !== this.activityGeneration || this.focusPaused) throw Error('Park transition canceled');
+      const value = await this.request<Parameters<RemoteSession['accept']>[0]>(this.path('/park'),'POST',{client_id:this.clientId,parked});
+      if (generation === this.activityGeneration) {
+        this.refreshGeneration++;
+        this.parkLock = false;
+        this.accept(value);
+      }
+    })();
+    this.parkWork = work;
+    const clear = () => { if (this.parkWork === work) this.parkWork = undefined; };
+    void work.then(clear,clear);
+    return work;
+  }
   private motionSupported = false;
   private telemetryAvailable = false;
   private lightFramesAvailable = false;
@@ -277,19 +307,20 @@ export class RemoteSession implements ControllerSession {
     for (const listener of this.listeners) listener();
   }
   private accept(value: { session: SessionSnapshot; name: string; droid_id: string; capabilities?: {motion?: boolean; driveStopUnconfirmed?: boolean; telemetry?: boolean; lightFrames?: boolean}; motion?: {client_id?: string; transitioning?: boolean} }) {
+    if (this.parkLock) value = {...value, session:{...value.session, parked:true}};
     this.motionSupported = value.capabilities?.motion === true;
-    const motionAvailable = this.motionSupported && value.capabilities?.driveStopUnconfirmed !== true;
-    if (this.motionAvailable && !motionAvailable) this.cancelLocalSources();
-    this.motionAvailable = motionAvailable;
+    const motionAvailable = this.motionSupported && !value.session.parked && value.capabilities?.driveStopUnconfirmed !== true;
     this.telemetryAvailable = value.capabilities?.telemetry === true;
     this.lightFramesAvailable = value.capabilities?.lightFrames === true;
     const session = value.session;
     // Native STOP temporarily blocks admission without losing the BLE session.
     // Only our open/release or resulting lease may retain the ready cockpit through it.
-    const ownTransition = value.motion?.client_id === this.clientId && value.motion.transitioning === true &&
-      this.motion.active && this.snapshot.state === "ready" && session.state === "connecting" &&
+    const ownTransition = ((value.motion?.client_id === this.clientId && value.motion.transitioning === true && this.motion.active) ||
+      this.replacingSource === this.activityGeneration) && this.snapshot.state === "ready" && session.state === "connecting" &&
       session.connection.state !== "disconnected" && session.connection.epoch === this.snapshot.connection.epoch &&
       !this.focusPaused && !this.stopFailure;
+    if (this.motionAvailable && !motionAvailable && !ownTransition) this.cancelLocalSources();
+    this.motionAvailable = motionAvailable;
     const observedState = ownTransition ? "ready" : session.state;
     const state = this.stopFailure && !session.stopFailure
       ? "failed"
@@ -582,8 +613,8 @@ export class RemoteSession implements ControllerSession {
   }
   subscribeEvents: ControllerSession["subscribeEvents"] = (listener) =>
     this.telemetry.subscribe(listener);
-  async operation(action: string, parameters: Record<string, unknown> = {}) {
-    if (action === "activity.stop" || action === "connection.disconnect")
+  async operation(action: string, parameters: Record<string, unknown> = {}, preserveSource = false) {
+    if (!preserveSource && (action === "activity.stop" || action === "connection.disconnect"))
       this.cancelLocalSources();
     else if (this.selectionPending !== undefined)
       throw Error("Droid selection is in progress; wait before starting an activity.");
@@ -670,7 +701,10 @@ export class RemoteSession implements ControllerSession {
     await this.refresh();
   }
   async replaceSources() {
-    await this.stop();
+    const generation = this.activityGeneration;
+    this.replacingSource = generation;
+    try { await this.operation('activity.stop', {}, true); }
+    finally { if (this.replacingSource === generation) this.replacingSource = undefined; }
   }
   async release() {
     this.drivePoint = undefined;
@@ -697,6 +731,7 @@ export class RemoteSession implements ControllerSession {
     this.publish({...this.snapshot, safety: {...this.snapshot.safety, motionArmed: true}});
   }
   drive(x: number, y: number, speed = 25) {
+    assertParkAllows(this.parked, commands.tank(1,1));
     if (!this.motionAvailable) throw Error('Wheel drive unavailable until STOP is confirmed.');
     this.armMotion();
     if (![x,y].every(Number.isFinite) || Math.abs(x)>1 || Math.abs(y)>1)
@@ -800,6 +835,7 @@ export class RemoteSession implements ControllerSession {
     return this.execute(command, access);
   }
   async execute(command: Command, _access?: CommandAccess) {
+    assertParkAllows(this.parked, command);
     let action: string, parameters: Record<string, unknown>;
     let motionAction: "drive" | "dome" | "stance" | "animation" | undefined;
     let duration = 60000;
@@ -857,7 +893,15 @@ export class RemoteSession implements ControllerSession {
       action = "animation.play";
       parameters = { animation_id: item.id };
       if (item.effects.includes("motion")) motionAction = "animation";
+    } else if (this.localProtocol && command.did === 22 && command.cid === 7 && data.length === 4) {
+      action = 'heading'; parameters = {speed:data[0],heading:data[1]*256+data[2],flags:data[3]};
+    } else if (this.localProtocol && command.did === 23 && command.cid === 13 && data.length === 1 && data[0] === 0) {
+      action = 'stance.stop'; parameters = {};
     } else throw unavailable();
+    if (this.localProtocol) {
+      if (command.did === 26 && command.cid === 10) action = 'audio.stop';
+      if (command.did === 23 && command.cid === 43) action = 'animation.stop';
+    }
     const metadata = {
       type: "command" as const,
       did: command.did,
@@ -867,7 +911,10 @@ export class RemoteSession implements ControllerSession {
     this.telemetry.emit({ ...metadata, phase: "requested" });
     try {
       let result;
-      if (motionAction) {
+      if (this.localProtocol) {
+        this.armMotion();
+        result = await this.motion.set(this.path('/motion'), 'protocol', {action:motionAction && motionAction !== 'animation' ? motionAction : action,parameters},250);
+      } else if (motionAction) {
         if (motionAction === 'drive' && !this.motionAvailable) throw Error('Wheel drive unavailable until STOP is confirmed.');
         if (motionAction !== 'drive' && this.snapshot.stopFailure && this.motion.active && this.motion.action !== motionAction) {
           const generation = this.activityGeneration;
@@ -912,6 +959,9 @@ export class RemoteSession implements ControllerSession {
     };
   }
   cancelLocalSources() {
+    this.replacingSource = undefined;
+    this.localProtocol = false;
+    this.sourceLeases?.clear();
     this.lightFrameToken = undefined;
     this.activityGeneration = (this.activityGeneration ?? 0) + 1;
     this.drivePoint = undefined;
@@ -920,12 +970,29 @@ export class RemoteSession implements ControllerSession {
     try { for (const cancel of this.cancels) cancel(); }
     finally { void this.motion.release().catch(() => {}); }
   }
-  async requestLocalStart(_source: LocalSource): Promise<never> {
-    throw unavailable();
+  async requestLocalStart(_source: LocalSource): Promise<void> {
+    if (!this.motionSupported || !this.snapshot.safety.canControl || this.focusPaused) throw unavailable();
+    const generation = this.activityGeneration;
+    await this.replaceSources();
+    if (generation !== this.activityGeneration || !this.snapshot.safety.canControl || this.focusPaused) throw Error('Protocol start canceled');
+    this.localProtocol = true;
+  }
+  async acquireSourceLease(id:string, drive=false) {
+    if (drive) assertParkAllows(this.parked,commands.tank(1,1));
+    if (!this.localProtocol || this.focusPaused) throw Error('Protocol source unavailable');
+    (this.sourceLeases ??= new Set()).add(id);
+  }
+  renewSourceLease(id:string) {
+    if (!this.sourceLeases?.has(id) || this.focusPaused) throw Error('Protocol source canceled');
+    this.motion.progress();
+  }
+  releaseSourceLease(id:string) {
+    if (!this.sourceLeases?.delete(id)) return;
+    void this.motion.release().catch(error=>this.fail(String(error)));
   }
   confirmSourceStart() {}
   cancelSourceStart() {
     this.cancelLocalSources();
   }
-  reportSource(_source: LocalSource, _label: string) {}
+  reportSource(_source: LocalSource, label: string) { if (!label) this.localProtocol = false; }
 }

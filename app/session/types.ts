@@ -14,6 +14,7 @@ import type { SensorSnapshot } from "../../core/sensorSession.ts";
 import type { TelemetryEvent } from "../../core/telemetryEvents.ts";
 import type {BatteryProfilingStorage,BatteryProfilingSummary,BatteryEstimate} from './BatteryProfiling.ts';
 export type AppSnapshot = {
+  parked?: boolean;
   stopFailure?: string;
   preferencesRevision?: number;
   state: string;
@@ -40,6 +41,7 @@ export interface ExperienceHandle {
   cancel(): void;
 }
 export interface AppPort {
+  readonly parked?: boolean;
   selectBatteryProfilingDevice?(key:string):void;
   armBatteryProfiling?():Promise<void>;
   startBatteryProfileFull?():Promise<void>;

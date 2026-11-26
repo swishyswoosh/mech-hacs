@@ -21,6 +21,7 @@ import { batteryResponse } from "./compatibility.ts";
 import { SensorSession } from "../../core/sensorSession.ts";
 import { SessionConnection } from "./SessionConnection.ts";
 import type {AppSnapshot} from "./types.ts";
+import {assertParkAllows} from "../../core/park.ts";
 export abstract class SessionOperations extends SessionConnection {
   private cockpitObservers = 0;
   private cockpitTimer?: ReturnType<typeof setInterval>;
@@ -360,6 +361,7 @@ export abstract class SessionOperations extends SessionConnection {
     }
   }
   async execute(command: Command, access: CommandAccess = {}) {
+    assertParkAllows(this.snapshot.parked, command);
     const controller = this.controller;
     const generation = this.activity.generation;
     if (this.snapshot.state === "sleep-requested") throw new Error("Sleep sequence is in progress");
@@ -385,6 +387,7 @@ export abstract class SessionOperations extends SessionConnection {
     this.telemetry.emit({ ...metadata, phase: "requested" });
     try {
       const check = () => {
+        assertParkAllows(this.snapshot.parked, command);
         if (
           controller !== this.controller ||
           generation !== this.activity.generation ||

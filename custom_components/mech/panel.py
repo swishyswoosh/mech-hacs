@@ -72,6 +72,7 @@ class PanelService:
         ready = connected and value.get("power") == "awake" and value.get("control") == "ready"
         state = "failed" if failed else "ready" if ready else "connecting" if connected or value.get("connection") == "connecting" else "disconnected"
         session.update(state=state, detail=value.get("detail") or ("Connected through Home Assistant Bluetooth" if ready else state.capitalize()))
+        session['parked'] = value.get('parked', False)
         if value.get("stop_failure"):
             session["stopFailure"] = value["stop_failure"]
         session["connection"].update(state=value.get("connection", "disconnected"), droidName=value["name"], droidId=droid, epoch=epoch)
@@ -306,6 +307,21 @@ class PanelService:
                 # No asynchronous admission gap between lease validation and
                 # the client's native STOP-generation fence.
                 return await client.light_frame(droid, body["rgb"])
+            if suffix == "park" and method == "POST":
+                if not isinstance(body, dict) or set(body) != {"client_id", "parked"} or type(body['parked']) is not bool:
+                    raise ValueError("Invalid Park request")
+                client_id = body['client_id']
+                if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
+                    raise ValueError("Invalid controller client")
+                lease = (user, droid, client_id)
+                if self.leases.get(lease, 0) <= self.clock() or droid in self.stopping:
+                    raise ValueError("Visible controller lease required")
+                native = getattr(client, 'session', None)
+                if not hasattr(native, 'set_parked'):
+                    raise ValueError("Park is unavailable for this connection")
+                intent = self._lease_intents.get(lease)
+                await native.set_parked(body['parked'], lambda: self._lease_intents.get(lease) is intent and self.leases.get(lease, 0) > self.clock())
+                return await self.snapshot(droid)
             if suffix.startswith("motion/") and method == "POST":
                 return await self._motion_request(user, droid, suffix[7:], body, client)
             if suffix == "preferences" and method == "PUT":

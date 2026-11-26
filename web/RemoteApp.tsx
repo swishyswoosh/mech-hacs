@@ -147,7 +147,7 @@ export function RemoteApp({ port, ControllerComponent, homeAssistant = false }: 
             display: 'flex', gap: 12, alignItems: 'center', padding: '4px 12px',
             background: '#171c25', color: '#ddd', font: '12px sans-serif', flexWrap: 'wrap'
         }}>
-            <span>{homeAssistant ? 'Home Assistant' : 'Local service'}{port.motionAvailable ? '' : ' · motion unavailable'}</span>
+            <span>{homeAssistant ? 'Home Assistant' : 'Local service'}{port.parked ? ' · Park' : port.motionAvailable ? '' : ' · motion unavailable'}</span>
             {droids.length > 1 && <label>Selected droid <select value={selected} disabled={busy}
                 onChange={event => void selectDroid(event.target.value)}>
                 {droids.map(droid => <option key={droid.id} value={droid.id}>{droid.name}</option>)}

@@ -24,7 +24,7 @@ export const titles: Record<Route, string> = {
   dome: "Dome",
   animations: "Animations",
   lights: "Lights",
-  experiences: "Experiences",
+  experiences: "Protocols",
   paths: "Paths",
   settings: "Settings",
   depot: "Depot",
@@ -71,12 +71,12 @@ export function HudHeader({
     : snapshot.safety.state;
   const navItems: Route[] = [
     "cockpit",
+    "lights",
     "sounds",
     "dome",
     "animations",
-    "lights",
-    "experiences",
     "paths",
+    "experiences",
     ...(depot ? ["depot" as Route] : []),
   ];
   return (

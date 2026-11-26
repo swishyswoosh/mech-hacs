@@ -9,6 +9,7 @@ import type { ServiceRead, ServiceState, ServiceReading } from './service.ts';
 import { capability } from './registry.ts';
 import { decodeNotification } from './notifications.ts';
 import { ResourceArbiter, commandClaim } from './ownership.ts';
+import {assertParkAllows} from './park.ts';
 import type { Resource } from './ownership.ts';
 import { validateCommand, stopPlan, requiresMotionArm } from './gates.ts';
 import type { CommandAccess, DriveMode } from './gates.ts';
@@ -72,9 +73,11 @@ export class R2Controller {
     private motionLatch = true;
     private emergencyInFlight = false;
     private unconfirmedDriveStop = false;
+    parked = false;
     private stopRecovery = false;
     get driveStopUnconfirmed() { return this.unconfirmedDriveStop; }
     private checkDriveStop(command: Command) {
+        assertParkAllows(this.parked, command);
         if (this.unconfirmedDriveStop && command.did === 22 && [1, 7, 8].includes(command.cid) && command.data.some(value => value !== 0))
             throw new Error("Drive stop is unconfirmed. Retry STOP before wheel driving.");
     }
