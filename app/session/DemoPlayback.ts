@@ -30,7 +30,12 @@ export class DemoPathRunner extends PresentationClock {
     this.plan=plan;this.publish({progress:0,segment:0});await this.run();
   }
   async resume() { if(this.snapshot.status==='paused')await this.run(); }
-  async cancel(_sendStop=true,pause=false) { this.clear();this.publish({status:pause?'paused':'cancelled'}); }
+  async cancel(_sendStop=true,pause=false) {
+    this.clear();
+    if(this.snapshot.status==='running'||this.snapshot.status==='paused') {
+      this.publish({status:pause?'paused':'cancelled'});
+    }
+  }
   private async run() {
     if(!this.plan)return;
     const plan=this.plan,generation=++this.generation;

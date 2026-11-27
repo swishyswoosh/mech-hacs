@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "7220007fbe31c320c67e47a41e3c57991fd2ba05",
+  "commit": "e12877956b8334d6baa8586446bd0c733e14f7fc",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -109,7 +109,7 @@
     "app/session/BatteryProfiling.ts": "441e1230a80c388071364e75da318515410425a20aa8f436888a36ddda84e1a7",
     "app/session/ControllerSession.ts": "731485d7081f6701359759bb06379435ce052a3c7ff8833a25b9824e02210ad1",
     "app/session/DemoBoundary.ts": "150ed1b5bb07cf6bf6bb10e7940f2bf3375972ae592f1552c74471f1d7f6c018",
-    "app/session/DemoPlayback.ts": "e9c4ea76f6122c113bc46ed104289634ab0ff2bce2d3cf431224c20339bdbf7f",
+    "app/session/DemoPlayback.ts": "7b7425f850dd637ecce0700fcc7dbaa4ff4bbf30f9cb82d6e25095691b1cfa1b",
     "app/session/DemoPreferences.ts": "73db5c1b48e3133839af764137e7e3d2ee215c83ef1d79abf82cd7241b82d133",
     "app/session/DemoSession.ts": "ceb8f2d8970066df0d6dcb1278eebe893a2d4888418313123b247155b4e5068c",
     "app/session/Drive.ts": "27370215fea4605751adbbc551d7df290bad94ae9c9499c64c7e520179199dff",
@@ -155,7 +155,7 @@
     "app/workshop/FineExtras.tsx": "292cfb57eec829cd683e2c7323693ffb74b12fc9dcf71074b56406a1c3b57f23",
     "app/workshop/FirmwareControls.tsx": "d00e9f5af15f4abdfe55e8982e33674a4fad820599d6430ae1beea19d19b1c34",
     "app/workshop/PathCanvas.tsx": "b9f0a19823464beb14d2c11a4b433f4dc07fd8d6c338195e04e716dbc6d998c9",
-    "app/workshop/PathRunControls.tsx": "a9d8e2705bdf7ef08a20d96496dee6af09fd1ff5f48e786f20c41db52b47221c",
+    "app/workshop/PathRunControls.tsx": "6e16e781c84466c208e62300084f4d8a449e6b917440d9169309dec2ca555a46",
     "app/workshop/PathSettings.tsx": "30391489bb28770e60b6f414fddc37549646c247d3889f0dc539d26113415d0c",
     "app/workshop/PathTransfer.tsx": "389dd6cbb2088a3fb500d9393e41b6a6a7d79f895fdc1ef6cca6129ca94d4a3d",
     "app/workshop/PoseTracePanel.tsx": "296d58b5fe8c5bf82d4da3845debb3a2431f98193e44361434b3b7990b98f38c",

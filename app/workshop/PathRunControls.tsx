@@ -30,6 +30,8 @@ export function PathRunControls({
     error = String(e);
   }
   const active = ["preparing", "running"].includes(live.state.status);
+  const empty = editor.points.length === 0;
+  const showRunStatus = !empty || active || live.state.status === "failed";
   return (
     <HudPanel style={{ padding: compact ? 6 : 8, gap: compact ? 4 : 6 }}>
       <HudText kind="heading" style={{ fontSize: compact ? 16 : 20 }}>
@@ -74,11 +76,15 @@ export function PathRunControls({
           onPress={() => void live.stop()}
         />
       </View>
-      <HudText accessibilityLiveRegion="polite" kind="mono" style={{ fontSize: 12 }}>
-        {live.state.status.toUpperCase()} · {Math.round(live.state.progress * 100)}%
-        {duration ? ` · ${(duration / 1000).toFixed(1)} s route` : ""}
-      </HudText>
-      {(!compact || error) && (
+      {showRunStatus ? (
+        <HudText accessibilityLiveRegion="polite" kind="mono" style={{ fontSize: 12 }}>
+          {live.state.status.toUpperCase()} · {Math.round(live.state.progress * 100)}%
+          {duration ? ` · ${(duration / 1000).toFixed(1)} s route` : ""}
+        </HudText>
+      ) : (
+        <HudText muted style={{ fontSize: 12 }}>Draw a path to begin.</HudText>
+      )}
+      {!empty && (!compact || error) && (
         <HudText muted style={{ fontSize: 11, lineHeight: 15 }}>
           {error ||
             "Three-leg driving. 0° is the droid’s forward direction at Start. Drawing units describe the shape; floor distance varies with speed and surface."}
