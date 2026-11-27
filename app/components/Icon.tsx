@@ -5,6 +5,7 @@ import Svg, { Path, Circle } from "react-native-svg";
 import { materialSymbolPaths } from "./materialSymbolPaths.ts";
 const paths = {
   ...materialSymbolPaths,
+  "bluetooth-off": materialSymbolPaths.bluetooth,
   dome: "M3 16a9 9 0 0 1 18 0M3 16h18v4H3zM12 7v9M5.6 9.6l4.3 6.4M18.4 9.6l-4.3 6.4",
   sound: "M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2",
   animation:
@@ -29,7 +30,7 @@ export function Icon({
   color?: string;
 }) {
   const colors = useColors();
-  const material = name in materialSymbolPaths;
+  const material = name in materialSymbolPaths || name === "bluetooth-off";
 
   return (
     <Svg
@@ -45,6 +46,9 @@ export function Icon({
       accessible={Platform.OS === "web" ? undefined : false}
     >
       <Path d={paths[name]} />
+      {name === "bluetooth-off" && (
+        <Path d="M120-840 840-120" fill="none" stroke={color ?? colors.primary} strokeWidth={80} />
+      )}
       {name === "route" && (
         <>
           <Circle cx={6} cy={18} r={2} />

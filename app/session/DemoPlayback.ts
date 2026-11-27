@@ -51,7 +51,7 @@ export class DemoProtocolRunner extends PresentationClock {
   async cancel(_sendStop=true) {
     this.clear();
     await Promise.all([this.port.execute(commands.stopAudio()),this.port.execute(commands.stopAnimation()),this.port.execute(commands.stop())]);
-    this.changed({status:'cancelled',name:'Demo'});
+    this.changed({status:'cancelled',name:'Playback'});
   }
   async play(recipe:Recipe,beforeStart?:()=>Promise<void>) {
     const steps=recipeTimeline(recipe);
@@ -67,7 +67,7 @@ export class DemoProtocolRunner extends PresentationClock {
       if(generation!==this.generation||!this.port.demoActive)return;
       const {step}=event;
       if(event.start) {
-        this.changed({status:'running',name:recipe.name,step:step.id+(step.action.type==='wait-event'?' · demo wait':'')});
+        this.changed({status:'running',name:recipe.name,step:step.id+(step.action.type==='wait-event'?' · waiting':'')});
         const command=actionCommand(step.action);
         if(command)await this.port.execute(command);
       } else {

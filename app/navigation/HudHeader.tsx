@@ -119,7 +119,7 @@ export function HudHeader({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <HudButton
               label="Droid connections"
-              icon="bluetooth"
+              icon={connected ? "bluetooth" : "bluetooth-off"}
               compact
               style={iconStyle}
               onPress={() => navigate("launch")}
@@ -139,7 +139,7 @@ export function HudHeader({
               </HudText>
             )}
           </View>
-          {snapshot.demo ? <Pressable accessibilityRole="button" accessibilityLabel="DEMO: Find a droid" onPress={()=>navigate('launch')} style={{minHeight:32,justifyContent:'center'}}><HudText kind="mono" style={{fontSize:11,color:colors.primary}}>DEMO</HudText></Pressable> : <StatusPill
+          {!snapshot.demo && <StatusPill
             state={status}
             activity={snapshot.activity.label}
             onPress={status === "disconnected" ? () => navigate("launch") : undefined}
