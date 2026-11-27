@@ -1,12 +1,16 @@
 import { selectedLightCommand } from "./lights.ts";
+import { DEFAULT_LIGHT_EFFECT, validateLightEffect } from "../../core/lightEffects.ts";
+import type { LightEffectSettings } from "../../core/lightEffects.ts";
+// Keep the preference key stable; the envelope version describes its contents.
 export const LIGHT_PRESETS_KEY = "lightPresets.v1";
 export type SavedLightPreset = {
   id: string;
   name: string;
   values: number[];
   selected: boolean[];
+  effect: LightEffectSettings;
 };
-type Draft = Omit<SavedLightPreset, "id">;
+type Draft = Omit<SavedLightPreset, "id" | "effect"> & { effect?: LightEffectSettings };
 function validateDraft(draft: Draft) {
   const name = typeof draft.name === "string" ? draft.name.trim() : "";
   if (!name) throw new Error("Enter a preset name.");
@@ -19,7 +23,8 @@ function validateDraft(draft: Draft) {
   )
     throw new Error("Invalid light channels.");
   selectedLightCommand(draft.values, draft.selected);
-  return { name, values: [...draft.values], selected: [...draft.selected] };
+  return { name, values: [...draft.values], selected: [...draft.selected],
+    effect: validateLightEffect(draft.effect ?? DEFAULT_LIGHT_EFFECT) };
 }
 /** An existing v1 library, including an empty one, overrides legacy keys retained for recovery. */
 export function readLightPresets(load: (key: string) => string | null): {
@@ -30,7 +35,7 @@ export function readLightPresets(load: (key: string) => string | null): {
     const text = load(LIGHT_PRESETS_KEY);
     if (text !== null) {
       const data = JSON.parse(text);
-      if (data?.version !== 1 || !Array.isArray(data.presets))
+      if (![1, 2].includes(data?.version) || !Array.isArray(data.presets))
         throw new Error("Unsupported light preset library.");
       const ids = new Set<string>(),
         names = new Set<string>();
@@ -42,7 +47,9 @@ export function readLightPresets(load: (key: string) => string | null): {
           ids.has(item.id)
         )
           throw new Error("Invalid preset identity.");
-        const draft = validateDraft(item),
+        if (data.version === 2 && !item.effect)
+          throw new Error("Missing light effect settings.");
+        const draft = validateDraft(data.version === 1 ? {...item, effect: DEFAULT_LIGHT_EFFECT} : item),
           key = draft.name.toLowerCase();
         if (names.has(key)) throw new Error("Duplicate preset name.");
         ids.add(item.id);

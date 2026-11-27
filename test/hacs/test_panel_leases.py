@@ -158,7 +158,8 @@ async def test_light_frames_require_visible_lease_and_do_not_use_durable_operati
     assert calls == [('frame', body['rgb'])]
 
 
-async def test_delayed_frame_cannot_cross_release_refocus_or_connection_generation(state):
+@pytest.mark.parametrize('frame_body', [{'rgb': [255, 0, 0] * 2}, {'mask': 8, 'values': [80]}])
+async def test_delayed_frame_cannot_cross_release_refocus_or_connection_generation(state, frame_body):
     service, client, calls, now, _ = state
     async def frame(droid, rgb):
         calls.append('frame')
@@ -167,7 +168,7 @@ async def test_delayed_frame_cannot_cross_release_refocus_or_connection_generati
     client.light_frame_generation = 1
     await heartbeat(service)
     opened = await service.request('owner','POST','droids/r2/lights/open',{'client_id':'tab'},None)
-    body = {'client_id':'tab','token':opened['token'],'rgb':[255,0,0]*2}
+    body = {'client_id':'tab','token':opened['token'], **frame_body}
     await service.request('owner','POST','ui/release',BODY,None)
     await heartbeat(service)
     with pytest.raises(ValueError, match='revoked'):
@@ -178,3 +179,22 @@ async def test_delayed_frame_cannot_cross_release_refocus_or_connection_generati
     with pytest.raises(ValueError, match='revoked'):
         await service.request('owner','POST','droids/r2/lights/frame',body,None)
     assert calls == ['activity.stop']
+
+
+async def test_masked_frames_forward_only_selected_channels_and_reject_extra_fields(state):
+    service, client, calls, _, _ = state
+    async def frame(droid, values, *, mask):
+        calls.append((droid, mask, values))
+        return {'state': 'dispatched'}
+    client.light_frame = frame
+    client.light_frame_generation = 1
+    await heartbeat(service)
+    token = (await service.request('owner', 'POST', 'droids/r2/lights/open', {'client_id': 'tab'}, None))['token']
+    body = {'client_id': 'tab', 'token': token, 'mask': 0x80, 'values': [90]}
+    result = await service.request('owner', 'POST', 'droids/r2/lights/frame', body, None)
+    assert result['state'] == 'dispatched'
+    for invalid in ({**body, 'rgb': [0] * 6}, {**body, 'extra': True},
+                    {key: value for key, value in body.items() if key != 'mask'}):
+        with pytest.raises(ValueError, match='fields'):
+            await service.request('owner', 'POST', 'droids/r2/lights/frame', invalid, None)
+    assert calls == [('r2', 0x80, [90])]

@@ -1,4 +1,3 @@
-import { commands } from "../../core/index.ts";
 export const LIGHT_CHANNELS = [
   "Front dome red",
   "Front dome green",
@@ -35,16 +34,4 @@ export function colorToChannels(
       : value,
   );
 }
-export function selectedLightCommand(values: number[], selected: boolean[]) {
-  if (
-    values.length !== 8 ||
-    selected.length !== 8 ||
-    values.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
-  )
-    throw new Error("Each channel brightness must be a byte from 0 to 255.");
-  // Wire order puts readouts at bit 3 and rear RGB at bits 4–6.
-  const order = [0, 1, 2, 6, 3, 4, 5, 7];
-  const mask = order.reduce((mask, index, bit) => mask + (selected[index] ? 2 ** bit : 0), 0);
-  if (!mask) throw new Error("Select at least one light channel.");
-  return commands.leds(mask, order.filter(index => selected[index]).map(index => values[index]));
-}
+export {selectedLightCommand} from '../../core/lightEffects.ts';

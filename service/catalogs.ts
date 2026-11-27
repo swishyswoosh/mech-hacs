@@ -13,6 +13,7 @@ export interface CatalogItem {
   completion:'ack';required_resources:string[];
 }
 export const MOTION_UNAVAILABLE='Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable.';
+export const LIGHT_EFFECT_UNAVAILABLE='Use the controller panel to run pulsing or flashing light presets.';
 export const LIGHT_SETTING_CHANNELS=['front_dome_red','front_dome_green','front_dome_blue','rear_dome_red','rear_dome_green','rear_dome_blue','readouts','projector'] as const;
 const builtinPresets:LightPreset[]=['Idle','Alert','Party','Off'];
 export const DEVICE_LIGHT_PROTOCOL_ID='protocol-device-lights';
@@ -31,7 +32,14 @@ export function catalog(kind:string,preferences:PreferenceStore):{items:CatalogI
   if(kind==='light_presets'){
     const saved=readLightPresets(key=>preferences.load(key));
     if(saved.error)throw Error(saved.error);
-    return{items:[...builtinPresets.map(name=>({id:`preset-${name.toLowerCase()}`,name})),...saved.presets.filter(p=>!builtinPresets.some(name=>p.id===`preset-${name.toLowerCase()}`))].map(p=>({id:p.id,name:p.name,available:true,effects:['lights'],required_resources:['lights'],completion:'ack'}))};
+    const items:CatalogItem[]=builtinPresets.map(name=>({id:`preset-${name.toLowerCase()}`,name,available:true,effects:['lights'],required_resources:['lights'],completion:'ack'}));
+    for(const preset of saved.presets){
+      if(items.some(item=>item.id===preset.id))continue;
+      const available=preset.effect.mode==='steady';
+      items.push({id:preset.id,name:preset.name,available,effects:['lights'],required_resources:['lights'],completion:'ack',
+        ...(!available?{reason:LIGHT_EFFECT_UNAVAILABLE}:{})});
+    }
+    return{items};
   }
   if(kind==='protocols'){
     const recipe=deviceLightProtocol(preferences),compiled=compileNordicInlineLedRecipe(recipe);
@@ -49,6 +57,7 @@ export function lightCommand(parameters:Record<string,unknown>,preferences:Prefe
     if(builtin)return selectedLightCommand(lightPreset(builtin),Array(8).fill(true));
     const saved=readLightPresets(key=>preferences.load(key));if(saved.error)throw Error(saved.error);
     const preset=saved.presets.find(p=>p.id===parameters.preset_id);if(!preset)throw Error('Unknown light preset');
+    if(preset.effect.mode!=='steady')throw Error(LIGHT_EFFECT_UNAVAILABLE);
     return selectedLightCommand(preset.values,preset.selected);
   }
   const settings=parameters.settings;

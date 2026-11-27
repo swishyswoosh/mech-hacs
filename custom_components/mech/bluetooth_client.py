@@ -15,6 +15,7 @@ from homeassistant.components import bluetooth
 from homeassistant.helpers.storage import Store
 
 from .api import APIError
+from .bluetooth_catalog import CHANNELS, WIRE_ORDER
 from .bluetooth_protocol import CommandCancelled, DroidBluetoothSession, catalog, prepare
 
 
@@ -202,11 +203,13 @@ class BluetoothClient:
     def light_frame_generation(self):
         return (self._generation, self.session.control_generation)
 
-    async def light_frame(self, droid_id, rgb):
+    async def light_frame(self, droid_id, rgb, *, mask=0x77):
         """Apply a transient visible-controller frame without durable history."""
         self._check_droid(droid_id)
-        if not isinstance(rgb, list) or len(rgb) != 6 or any(type(v) is not int or not 0 <= v <= 255 for v in rgb):
-            raise APIError('Expected six dome RGB bytes')
+        if type(mask) is not int or not 1 <= mask <= 255:
+            raise APIError('Expected a light channel mask from 1 to 255')
+        if not isinstance(rgb, list) or len(rgb) != mask.bit_count() or any(type(v) is not int or not 0 <= v <= 255 for v in rgb):
+            raise APIError('Expected one byte per selected light channel')
         if self._closed or self._data['fault'] and not getattr(self.session, 'recoverable_stop', False):
             raise APIError('Droid session failed or is unloading')
         if self._ordinary_lock.locked() or self._replacements:
@@ -217,8 +220,8 @@ class BluetoothClient:
         if self._tokens < 1:
             raise APIError('Rate limit exceeded; STOP remains available')
         self._tokens -= 1
-        plan = prepare('lights.apply', {'settings': dict(zip(
-            ('front_dome_red', 'front_dome_green', 'front_dome_blue', 'rear_dome_red', 'rear_dome_green', 'rear_dome_blue'), rgb))}, {})
+        selected = (CHANNELS[index] for bit, index in enumerate(WIRE_ORDER) if mask & (1 << bit))
+        plan = prepare('lights.apply', {'settings': dict(zip(selected, rgb))}, {})
         # Uncontended acquisition does not yield; native execution fences STOP
         # and transport changes while waiting for the existing command lock.
         async with self._ordinary_lock:

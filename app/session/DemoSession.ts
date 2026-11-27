@@ -1,3 +1,4 @@
+import {rememberLights} from '../../core/lightEffects.ts';
 import type {ControllerSession} from './ControllerSession.ts';
 import type {SessionSnapshot, AppSnapshot, LocalSource} from './types.ts';
 import type {Command} from '../../core/protocol.ts';
@@ -56,7 +57,9 @@ export class DemoSession implements ControllerSession {
   async execute(command:Command) {
     if(!this.active||this.paused) return;
     const {did,cid,data}=command;
+    rememberLights(this,this.snapshot.connectionEpoch,command);
     if(did===22&&cid===7) {const heading=((data[1]<<8)|data[2])*Math.PI/180;this.update({drive:[Math.sin(heading)*data[0]/255,Math.cos(heading)*data[0]/255]});}
+    else if(did===22&&cid===8) this.update({drive:[0,this.parked?0:(data[0]+data[1])/510]});
     else if(did===23&&cid===15&&data.length===4) this.update({dome:new DataView(data.buffer,data.byteOffset,4).getFloat32(0,false)});
     else if(did===23&&cid===13) this.update({stance:({1:'three',2:'two',3:'waddle'} as const)[data[0] as 1|2|3]??'three'});
     else if(did===26&&cid===14) {

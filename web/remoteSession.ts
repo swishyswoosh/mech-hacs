@@ -1,3 +1,5 @@
+import {rememberLights} from '../core/lightEffects.ts';
+import {assertCommandCurrent} from '../core/gates.ts';
 import type { ControllerSession } from "../app/session/ControllerSession.ts";
 import type { AppSnapshot, LocalSource, SessionSnapshot } from "../app/session/types.ts";
 import type { Command, CommandAccess } from "../core/index.ts";
@@ -643,7 +645,8 @@ export class RemoteSession implements ControllerSession {
   }
   subscribeEvents: ControllerSession["subscribeEvents"] = (listener) =>
     this.telemetry.subscribe(listener);
-  async operation(action: string, parameters: Record<string, unknown> = {}, preserveSource = false) {
+  async operation(action: string, parameters: Record<string, unknown> = {}, preserveSource = false, current?:()=>boolean) {
+    assertCommandCurrent(current);
     if (!preserveSource && (action === "activity.stop" || action === "connection.disconnect"))
       this.cancelLocalSources();
     else if (this.selectionPending !== undefined)
@@ -663,6 +666,7 @@ export class RemoteSession implements ControllerSession {
       if (!stopping && (generation !== this.activityGeneration || this.focusPaused || this.controlBlocked || this.selectionPending !== undefined))
         throw Error("Operation canceled by STOP or session change.");
     }
+    assertCommandCurrent(current);
     let result = await this.request<Operation>(
       this.path("/operations"),
       "POST",
@@ -846,8 +850,8 @@ export class RemoteSession implements ControllerSession {
     if (!this.lightFramesAvailable) throw Error("This service does not support repeating light animations.");
     if (this.selectionPending !== undefined) throw Error("Droid selection is in progress.");
     const data = Array.from(command.data);
-    if (command.did !== 26 || command.cid !== 14 || data.length !== 8 || data[0] !== 0 || data[1] !== 0x77)
-      throw Error("Expected a dome-only RGB frame.");
+    if (command.did !== 26 || command.cid !== 14 || data[0] !== 0 || data[1] < 1 || data[1] > 255 || data.length !== 2 + data[1].toString(2).replaceAll("0", "").length)
+      throw Error("Expected selected LED channel values.");
     const generation = this.activityGeneration;
     if (this.motion.active) await this.motion.release();
     if (generation !== this.activityGeneration || !current()) throw Error("Light animation canceled.");
@@ -858,13 +862,16 @@ export class RemoteSession implements ControllerSession {
       this.assertManualSource(command);
       this.lightFrameToken = opened.token;
     }
-    return this.request(this.path("/lights/frame"), "POST", {client_id: this.clientId, token: this.lightFrameToken, rgb: data.slice(2)});
+    const result = await this.request(this.path("/lights/frame"), "POST", {client_id: this.clientId, token: this.lightFrameToken, ...(data[1]===0x77?{rgb:data.slice(2)}:{mask:data[1],values:data.slice(2)})});
+    if (current()) rememberLights(this,this.snapshot.connectionEpoch,command);
+    return result;
   }
   async executeManual(command: Command, access?: CommandAccess) {
     this.assertManualSource(command);
     return this.execute(command, access);
   }
   async execute(command: Command, _access?: CommandAccess) {
+    assertCommandCurrent(_access?.current);
     assertParkAllows(this.parked, command);
     let action: string, parameters: Record<string, unknown>;
     let motionAction: "drive" | "dome" | "stance" | "animation" | undefined;
@@ -943,7 +950,7 @@ export class RemoteSession implements ControllerSession {
       let result;
       if (this.localProtocol) {
         this.armMotion();
-        result = await this.motion.set(this.path('/motion'), 'protocol', {action:motionAction && motionAction !== 'animation' ? motionAction : action,parameters},250);
+        result = await this.motion.set(this.path('/motion'), 'protocol', {action:motionAction && motionAction !== 'animation' ? motionAction : action,parameters},250,_access?.current);
       } else if (motionAction) {
         if (motionAction === 'drive' && !this.motionAvailable) throw Error('Wheel drive unavailable until STOP is confirmed.');
         if (motionAction !== 'drive' && this.snapshot.stopFailure && this.motion.active && this.motion.action !== motionAction) {
@@ -952,8 +959,9 @@ export class RemoteSession implements ControllerSession {
           if (generation !== this.activityGeneration || this.focusPaused) throw Error('Action canceled.');
         }
         this.armMotion();
-        result = await this.motion.set(this.path("/motion"), motionAction, parameters, duration);
-      } else result = await this.operation(action, parameters);
+        result = await this.motion.set(this.path("/motion"), motionAction, parameters, duration,_access?.current);
+      } else result = await this.operation(action, parameters, false, _access?.current);
+      rememberLights(this,this.snapshot.connectionEpoch,command);
       this.telemetry.emit({ ...metadata, phase: "acknowledged" });
       return result;
     } catch (error) {

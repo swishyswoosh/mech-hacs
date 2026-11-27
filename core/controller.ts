@@ -11,7 +11,7 @@ import { decodeNotification } from './notifications.ts';
 import { ResourceArbiter, commandClaim } from './ownership.ts';
 import {assertParkAllows} from './park.ts';
 import type { Resource } from './ownership.ts';
-import { validateCommand, stopPlan, requiresMotionArm } from './gates.ts';
+import { validateCommand, stopPlan, requiresMotionArm, assertCommandCurrent, CommandExpiredError } from './gates.ts';
 import type { CommandAccess, DriveMode } from './gates.ts';
 export const UUIDS = {
     api: '00010002-574f-4f20-5370-6865726f2121',
@@ -310,11 +310,14 @@ export class R2Controller {
         void this.emergencyStop().catch(error => this.options.onError?.(error));
         this.setState('sleeping');
     }
-    private writeFrame(frame: Uint8Array, epoch: number) {
+    private writeFrame(frame: Uint8Array, epoch: number, current?: () => boolean) {
         const generation = this.queueGeneration;
         const run = this.writeTail.then(async () => {
             if (epoch !== this.epoch)
                 throw new Error('Connection changed');
+            // Once a packet starts, finish its fragments; expiry must never leave
+            // a partial protocol frame on the transport.
+            assertCommandCurrent(current);
             for (let offset = 0; offset < frame.length; offset += 20) {
                 if (generation !== this.queueGeneration)
                     throw new Error('Write cancelled by STOP');
@@ -333,7 +336,7 @@ export class R2Controller {
         }
         throw new Error('Reconnect required: response sequences exhausted');
     }
-    private async exchange(command: Command, seq: number, epoch: number): Promise<Packet> {
+    private async exchange(command: Command, seq: number, epoch: number, current?: () => boolean): Promise<Packet> {
         let rejectResponse: (e: Error) => void = () => { };
         const response = new Promise<Packet>((resolve, reject) => {
             rejectResponse = reject;
@@ -345,7 +348,7 @@ export class R2Controller {
         const settled = response.then(value => ({ value }), error => ({ error }));
         try {
             const frame = encodePacket({ ...command, flags: 0x0a, seq });
-            await this.writeFrame(frame, epoch);
+            await this.writeFrame(frame, epoch, current);
             const result = await this.bounded(settled, epoch);
             if ('error' in result)
                 throw result.error;
@@ -389,6 +392,7 @@ export class R2Controller {
         // A private payload copy prevents callers from mutating a validated queued command.
         command = { ...command, data: command.data.slice() };
         try {
+            assertCommandCurrent(access.current);
             const unmanagedDeviceRamCommand = command.did === 23 && [26, 40].includes(command.cid) && !managedDeviceRam;
             if (unmanagedDeviceRamCommand) {
                 throw new Error('Use the managed device-RAM light workflow');
@@ -423,6 +427,7 @@ export class R2Controller {
         }
         const epoch = this.epoch, generation = this.queueGeneration;
         const run = this.tail.then(async () => {
+            assertCommandCurrent(access.current);
             if (epoch !== this.epoch || this.state !== 'ready')
                 throw new Error('Droid is not ready');
             if (generation !== this.queueGeneration)
@@ -462,7 +467,8 @@ export class R2Controller {
                     this.driveMode = command.cid === 8 ? 'tank' : command.cid === 1 ? 'raw' : 'heading';
                 if (command.did === 23 && command.cid === 26)
                     this.deviceRamTouched = true;
-                const packet = await this.exchange(command, this.nextSequence(), epoch);
+                assertCommandCurrent(access.current);
+                const packet = await this.exchange(command, this.nextSequence(), epoch, access.current);
                 if (epoch !== this.epoch || generation !== this.queueGeneration)
                     throw new Error('Command cancelled by STOP');
                 this.resources.accept(command);
@@ -624,6 +630,7 @@ export class R2Controller {
         await run;
     }
     private commandFailure(error: unknown, epoch: number, generation: number, compatibilityProbe = false) {
+        if (error instanceof CommandExpiredError) return;
         if (epoch !== this.epoch || generation !== this.queueGeneration)
             return;
         if (error instanceof DroidResponseError && (!compatibilityProbe || [1, 2, 3].includes(error.packet.error ?? 0))) {

@@ -8,6 +8,14 @@ export type DriveMode = 'heading' | 'tank' | 'raw';
 export interface CommandAccess {
   serviceSession?: boolean;
   replace?: boolean;
+  /** Rechecked after asynchronous preparation and before the first wire byte. */
+  current?: () => boolean;
+}
+export class CommandExpiredError extends Error {
+  constructor() { super('Command expired or cancelled before transmission'); this.name='CommandExpiredError'; }
+}
+export function assertCommandCurrent(current?: () => boolean): void {
+  if(current && !current())throw new CommandExpiredError();
 }
 const vetted = new Set(['10/00', '18/08', '18/09', '17/27', '11/0e', '18/11', '17/2a', '17/39', '13/05', '1f/12', '1f/13', '1f/14', '1f/15', '1f/20', '1f/21', '1f/23', '13/0d', '13/01', '13/03', '13/04', '16/07', '16/08', '16/01', '16/06', '17/0f', '17/14', '17/29', '17/0d', '17/15', '17/16', '17/25', '17/05', '17/2b', '17/0a', '17/2d', '17/2f', '1a/08', '1a/09', '1a/07', '1a/0a', '1a/0e', '18/00', '18/01', '18/0c', '18/0d', '11/00', '11/01', '11/03', '11/06', '11/13', '11/17', '11/1c', '11/1f', '11/24']);
 export function validateCommand(command: Command, access: CommandAccess = {}): void {

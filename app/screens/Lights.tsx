@@ -22,6 +22,10 @@ import {
   colorToChannels,
 } from "../library/lights.ts";
 import {LightUpdates} from '../library/LightUpdates.ts';
+import {LightEffectPlayer} from '../library/LightEffectPlayer.ts';
+import {DEFAULT_LIGHT_EFFECT, validateLightEffect} from '../../core/lightEffects.ts';
+import type {LightEffectSettings} from '../../core/lightEffects.ts';
+import {LightEffectControls} from '../components/LightEffectControls.tsx';
 import {
   readLightPresets,
   saveLightPreset,
@@ -56,6 +60,12 @@ export function Lights({
     [selected, setSelected] = useState(() => Array(8).fill(true) as boolean[]),
     [tab, setTab] = useState("front"),
     [name, setName] = useState("");
+  const [effect,setEffect]=useState<LightEffectSettings>(()=>({...DEFAULT_LIGHT_EFFECT}));
+  const [effectActive,setEffectActive]=useState(false);
+  const [effectValid,setEffectValid]=useState(true);
+  const [previewValues,setPreviewValues]=useState<number[]|null>(null);
+  const [switching,setSwitching]=useState(false);
+  const switchingRef=useRef(false);
   const [savedLibrary, setSavedLibrary] = useState(() =>
     readLightPresets((key) => session.loadPreference(key)),
   );
@@ -70,8 +80,8 @@ export function Lights({
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const editorGeneration = useRef(0);
-  const latestDraft = useRef({ name, values, selected, editingId });
-  latestDraft.current = { name, values, selected, editingId };
+  const latestDraft = useRef({ name, values, selected, effect, editingId });
+  latestDraft.current = { name, values, selected, effect, editingId };
   const saved = savedLibrary.presets;
   const editing = saved.find((item) => item.id === editingId);
   const pageCount = Math.ceil(saved.length / 4);
@@ -80,14 +90,22 @@ export function Lights({
     !!editing &&
     (name !== editing.name ||
       values.some((v, i) => v !== editing.values[i]) ||
-      selected.some((v, i) => v !== editing.selected[i]));
+      selected.some((v, i) => v !== editing.selected[i]) ||
+      JSON.stringify(effect)!==JSON.stringify(editing.effect));
   const { width, height } = useWindowDimensions();
   const [chooserSize, setChooserSize] = useState({ width: 480, height: 180 });
-  const low = width > height && height < 600;
+  const low = width > height && height < (effect.mode==='steady'?600:700);
   const draftValues = useRef(values);
   draftValues.current = values;
   const latest = useRef({ready,execute,notify});
   latest.current = {ready,execute,notify};
+  const effectPlayer=useMemo(()=>new LightEffectPlayer(session,setPreviewValues,active=>{
+    setEffectActive(active);
+    if(!active)setPreviewValues(null);
+  }),[session]);
+  useEffect(()=>()=>{void effectPlayer.cancel().catch(error=>latest.current.notify(String(error)));},[effectPlayer]);
+  const effectSettings=useRef(effect);
+  effectSettings.current=effect;
   const updates = useMemo(() => new LightUpdates(command => {
     session.assertManualSource(command);
     return latest.current.execute(command);
@@ -101,7 +119,34 @@ export function Lights({
   const change = (next:number[], channels:boolean[]) => {
     draftValues.current = next;
     setValues(next);
-    updates.set(next,channels);
+    try {
+      if(effectPlayer.running) effectPlayer.update(next,channels,effectSettings.current);
+      else if(effectSettings.current.mode==='steady') updates.set(next,channels);
+    } catch(error){notify(String(error));}
+  };
+  const replaceSelection=async(action:()=>void)=>{
+    if(switchingRef.current)return;
+    switchingRef.current=true;setSwitching(true);
+    updates.cancel();
+    try {await effectPlayer.cancel();action();}
+    catch(error){notify(String(error));}
+    finally{switchingRef.current=false;setSwitching(false);}
+  };
+  const changeEffect=(next:LightEffectSettings)=>{
+    try {
+      const checked=validateLightEffect(next);
+      if(checked.mode==='steady'&&effectPlayer.running){
+        void replaceSelection(()=>{effectSettings.current=checked;setEffect(checked);updates.set(draftValues.current,mask);});
+      } else {
+        if(effectPlayer.running) effectPlayer.update(draftValues.current,mask,checked);
+        effectSettings.current=checked;setEffect(checked);
+      }
+    }catch(error){notify(String(error));}
+  };
+  const startEffect=()=>{
+    if(switchingRef.current||!effectValid)return;
+    updates.cancel();
+    void effectPlayer.start(draftValues.current,mask,effectSettings.current).catch(error=>latest.current.notify(String(error)));
   };
   const update = (index:number, value:number) =>
     change(draftValues.current.map((old,i) => i === index ? value : old),mask);
@@ -109,20 +154,20 @@ export function Lights({
     if (savedLibrary.error) throw new Error(savedLibrary.error);
     await session.savePreference(
       LIGHT_PRESETS_KEY,
-      JSON.stringify({ version: 1, presets }),
+      JSON.stringify({ version: 2, presets }),
     );
     setSavedLibrary(readLightPresets((key) => session.loadPreference(key)));
     setPresetError("");
   };
   const save = async () => {
-    if (pending.current) return;
+    if (pending.current || !effectValid) return;
     pending.current = true;
     setSaving(true);
     const generation = editorGeneration.current;
     try {
       const next = saveLightPreset(
         saved,
-        { name, values, selected },
+        { name, values, selected, effect },
         editing?.id,
       );
       await persist(next.presets);
@@ -143,16 +188,18 @@ export function Lights({
       setSaving(false);
     }
   };
-  const load = (preset: SavedLightPreset) => {
+  const load = (preset: SavedLightPreset) => replaceSelection(() => {
     editorGeneration.current++;
-    updates.cancel();
+    effectSettings.current=preset.effect;
+    setEffect(preset.effect);
+    setEffectValid(true);
     change([...preset.values],[...preset.selected]);
     setSelected([...preset.selected]);
     setName(preset.name);
     setEditingId(preset.id);
     setDeleteTarget(undefined);
     setPresetError("");
-  };
+  });
   const fresh = () => {
     editorGeneration.current++;
     setEditingId(undefined);
@@ -175,7 +222,7 @@ export function Lights({
         if (
           current.name === name &&
           current.values === values &&
-          current.selected === selected
+          current.selected === selected && current.effect === effect
         )
           fresh();
         else setEditingId(undefined);
@@ -203,6 +250,7 @@ export function Lights({
   const dome = tab === "front" || tab === "rear";
   const offset = tab === "rear" ? 3 : 0;
   const narrow = width < 600;
+  const compactNarrow = narrow && effect.mode !== 'steady';
   const readout = tab === "front-readout" || tab === "rear-readout";
   const fixedIndex = readout ? 6 : 7;
   const channelNames = [
@@ -232,7 +280,7 @@ export function Lights({
               : -1;
     if (next < 0) return;
     event.preventDefault();
-    setTab(tabs[next].id);
+    void replaceSelection(()=>setTab(tabs[next].id));
     (
       event.currentTarget
         .closest('[role="tablist"]')
@@ -297,7 +345,8 @@ export function Lights({
                     accessibilityLabel={item.label}
                     accessibilityState={{ selected: tab === item.id }}
                     aria-selected={tab === item.id}
-                    onPress={() => setTab(item.id)}
+                    disabled={switching}
+                    onPress={() => {void replaceSelection(()=>setTab(item.id));}}
                     {...(Platform.OS === "web"
                       ? {
                           onKeyDown: tabKey as unknown as NonNullable<
@@ -333,13 +382,16 @@ export function Lights({
           </View>
         ))}
       </View>
+      <LightEffectControls value={effect} onChange={changeEffect} onValidityChange={setEffectValid}
+        active={effectActive} onStart={startEffect} onStop={()=>{void replaceSelection(()=>{});}}
+        disabled={switching||!mask.some(Boolean)} dense={low||narrow}/>
       <View style={s.workbench}>
         <View
           accessibilityLabel="Built-in light presets"
           style={[
             s.presetRail,
             {
-              width: low ? 188 : narrow ? 72 : 144,
+              width: low ? 188 : compactNarrow ? 116 : narrow ? 72 : 144,
               gap: low || narrow ? 4 : 8,
               flexDirection: low ? "row" : "column",
             },
@@ -356,12 +408,12 @@ export function Lights({
               </HudText>
             )}
             <R2Figure
-              size={low || narrow ? 52 : 112}
+              size={compactNarrow ? 40 : low || narrow ? 52 : 112}
               lights={[
-                ...values.slice(0, 3),
-                values[6],
-                ...values.slice(3, 6),
-                values[7],
+                ...(previewValues??values).slice(0, 3),
+                (previewValues??values)[6],
+                ...(previewValues??values).slice(3, 6),
+                (previewValues??values)[7],
               ]}
             />
           </View>
@@ -373,8 +425,8 @@ export function Lights({
             )}
             <View
               style={{
-                flexDirection: low ? "row" : "column",
-                flexWrap: low ? "wrap" : "nowrap",
+                flexDirection: low || compactNarrow ? "row" : "column",
+                flexWrap: low || compactNarrow ? "wrap" : "nowrap",
                 gap: 4,
               }}
             >
@@ -385,14 +437,19 @@ export function Lights({
                     label={preset}
                     style={[
                       s.smallButton,
-                      { width: low ? "48%" : "100%", paddingHorizontal: 4 },
+                      { width: compactNarrow ? "45%" : low ? "48%" : "100%", paddingHorizontal: compactNarrow?1:4 },
+                      compactNarrow && {minWidth:0,minHeight:28,paddingVertical:2},
                     ]}
-                    onPress={() => {
+                    disabled={switching}
+                    onPress={() => {void replaceSelection(()=>{
+                      effectSettings.current={...DEFAULT_LIGHT_EFFECT};
+                      setEffect(effectSettings.current);
+                      setEffectValid(true);
                       change(lightPreset(preset),Array(8).fill(true));
                       setSelected(Array(8).fill(true));
                       fresh();
                       setTab("presets");
-                    }}
+                    });}}
                   />
                 ),
               )}
@@ -405,6 +462,7 @@ export function Lights({
             Platform.OS === "web" ? ("tabpanel" as never) : undefined
           }
           accessibilityLabel={`${active.label} controls`}
+          pointerEvents={switching?'none':'auto'}
           style={s.body}
           onLayout={(event) => setChooserSize(event.nativeEvent.layout)}
         >
@@ -534,7 +592,7 @@ export function Lights({
                     <HudButton
                       label={editing ? "Save changes" : "Save preset"}
                       style={[s.smallButton, { flex: 1, paddingHorizontal: 6 }]}
-                      disabled={saving || !!savedLibrary.error}
+                      disabled={saving || !!savedLibrary.error || !effectValid || switching}
                       onPress={save}
                     />
                     {editing && (
@@ -595,9 +653,10 @@ export function Lights({
                         aria-checked={selected[index]}
                         onPress={() => {
                           const next = selected.map((yes,i) => i === index ? !yes : yes);
-                          setSelected(next);
-                          updates.cancel();
-                          updates.set(draftValues.current,next);
+                          void replaceSelection(()=>{
+                            setSelected(next);
+                            if(next.some(Boolean)) change(draftValues.current,next);
+                          });
                         }}
                         style={{
                           flexBasis: "30%",
@@ -641,7 +700,7 @@ export function Lights({
                         ),
                       )
                     : narrow
-                      ? 112
+                      ? compactNarrow ? 96 : 112
                       : 220
                 }
                 onChange={color => change(colorToChannels(draftValues.current,
@@ -650,7 +709,7 @@ export function Lights({
               <View
                 style={{
                   flexDirection: "column",
-                  gap: low ? 4 : narrow ? 8 : 14,
+                  gap: low || compactNarrow ? 4 : narrow ? 8 : 14,
                   flex: 1,
                   minWidth: 0,
                   maxWidth: 240,
@@ -661,6 +720,7 @@ export function Lights({
                     <BrightnessSlider
                       compact
                       dense={low}
+                      short={compactNarrow}
                       id={`hud-light-${offset + channel}`}
                       label={["Red", "Green", "Blue"][channel]}
                       value={values[offset + channel]}

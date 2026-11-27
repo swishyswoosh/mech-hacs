@@ -1,8 +1,9 @@
+import {knownLights,lightRevision} from '../../core/lightEffects.ts';
 import {commands} from '../../core/commands.ts';
 import {planDroidPath} from '../../core/pathRunner.ts';
 import type {DroidPathState} from '../../core/pathRunner.ts';
-import {recipeTimeline,actionCommand} from '../../core/automation.ts';
-import type {PathDraft,Recipe,RunSnapshot} from '../../core/automation.ts';
+import {recipeTimeline,actionCommand,protocolEvents,endCommands} from '../../core/automation.ts';
+import type {PathDraft,Recipe,RecipeAction,RunSnapshot} from '../../core/automation.ts';
 import type {AppPort} from './types.ts';
 
 /** A local presentation clock. It never reads sensors or emits device messages. */
@@ -52,10 +53,13 @@ export class DemoPathRunner extends PresentationClock {
 export class DemoProtocolRunner extends PresentationClock {
   private changed:(state:RunSnapshot)=>void;
   private port:AppPort;
+  private restoreEffects?:()=>Promise<void>;
   constructor(port:AppPort,changed:(state:RunSnapshot)=>void) {super();this.port=port;this.changed=changed;}
   async cancel(_sendStop=true) {
+    const restore=this.restoreEffects;
     this.clear();
     await Promise.all([this.port.execute(commands.stopAudio()),this.port.execute(commands.stopAnimation()),this.port.execute(commands.stop())]);
+    if(_sendStop)await restore?.();
     this.changed({status:'cancelled',name:'Playback'});
   }
   async play(recipe:Recipe,beforeStart?:()=>Promise<void>) {
@@ -65,22 +69,37 @@ export class DemoProtocolRunner extends PresentationClock {
     if(startGeneration!==this.generation||!this.port.demoActive)return;
     const generation=++this.generation,started=performance.now();
     this.changed({status:'running',name:recipe.name});
-    const events=steps.flatMap(step=>[{at:step.atMs,start:true,step},{at:step.endMs,start:false,step}])
-      .sort((a,b)=>a.at-b.at||Number(a.start)-Number(b.start));
+    const events=protocolEvents(steps);
+    const baseline=knownLights(this.port,undefined);
+    let revision=lightRevision(this.port);
+    const effects=new Set<RecipeAction>();
+    const restore=async()=>{
+      for(const action of effects){
+        if(!this.port.demoActive||revision!==lightRevision(this.port))return;
+        for(const command of endCommands(action,baseline))await this.port.execute(command);
+        revision=lightRevision(this.port);
+      }
+      effects.clear();
+    };
+    this.restoreEffects=restore;
+    try {
     for(const event of events) {
       await this.wait(event.at-(performance.now()-started));
       if(generation!==this.generation||!this.port.demoActive)return;
       const {step}=event;
+      if(this.port.parked && (step.action.type==='drive'||step.action.type==='forward'))continue;
       if(event.start) {
+        if(step.action.type==='light-effect')effects.add(step.action);
         this.changed({status:'running',name:recipe.name,step:step.id+(step.action.type==='wait-event'?' · waiting':'')});
-        const command=actionCommand(step.action);
+        const command=actionCommand(step.action,Math.max(0,performance.now()-started-step.atMs));
         if(command)await this.port.execute(command);
       } else {
-        if(step.action.type==='audio')await this.port.execute(commands.stopAudio());
-        if(step.action.type==='animation')await this.port.execute(commands.stopAnimation());
-        if(step.action.type==='drive')await this.port.execute(commands.stop());
+        for(const command of endCommands(step.action,baseline))await this.port.execute(command);
+        effects.delete(step.action);
       }
+      revision=lightRevision(this.port);
     }
     if(generation===this.generation&&this.port.demoActive)this.changed({status:'completed',name:recipe.name});
+    } finally {if(this.restoreEffects===restore)this.restoreEffects=undefined;}
   }
 }

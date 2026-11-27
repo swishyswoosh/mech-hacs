@@ -1,3 +1,5 @@
+import {PanicPreset} from './PanicPreset.tsx';
+import {knownLights,lightRevision} from '../../core/lightEffects.ts';
 import {DemoProtocolRunner} from '../session/DemoPlayback.ts';
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
@@ -45,6 +47,8 @@ const initial: Recipe = {
   ],
 };
 const defaults: RecipeAction[] = [
+  {type:'light-effect',values:[255,0,0,255,0,0,255,255],selected:Array(8).fill(true),effect:{mode:'pulse',periodMs:1000,low:0,high:100,durationMs:null}},
+  {type:'dome-oscillate',from:55,to:-55,halfCycleMs:750},
   { type: "head", degrees: 0 },
   { type: "drive", speed: 32, heading: 0 },
   { type: "stance", action: 0 },
@@ -174,6 +178,7 @@ export function AutomationPanels({
       value: RecipeFileReview;
     }>(),
     [fileBusy, setFileBusy] = useState(false);
+  const currentSnapshot=useRef(snapshot);currentSnapshot.current=snapshot;
   const sensorSnapshot = useRef(snapshot.sensors);
   sensorSnapshot.current = snapshot.sensors;
   const runOwner = useRef<AutomationOwnerPanel>("Sequences");
@@ -185,8 +190,11 @@ export function AutomationPanels({
       snapshot.demo ? new DemoProtocolRunner(port,setRun) : new AutomationRunner(
         {
           get parked() { return port.parked; },
+          lightState: () => knownLights(port, currentSnapshot.current.connectionEpoch),
+          lightRevision: () => lightRevision(port),
+          effectConnection: () => currentSnapshot.current.state==='ready'?currentSnapshot.current.connectionEpoch:Symbol(),
           acquireSourceLease: port.acquireSourceLease
-            ? (sourceId) => port.acquireSourceLease!(sourceId)
+            ? (sourceId, drive) => port.acquireSourceLease!(sourceId, drive)
             : undefined,
           renewSourceLease: port.renewSourceLease
             ? (sourceId) => port.renewSourceLease!(sourceId)
@@ -194,7 +202,7 @@ export function AutomationPanels({
           releaseSourceLease: port.releaseSourceLease
             ? (sourceId) => port.releaseSourceLease!(sourceId)
             : undefined,
-          execute: (command) => port.execute(command),
+          execute: (command, access) => port.execute(command, access),
           armMotion: () => port.armMotion(),
           replaceSources: port.replaceSources
             ? () => port.replaceSources!()
@@ -284,7 +292,8 @@ export function AutomationPanels({
     }
   };
   const select = (next: Recipe, index = 0) => {
-    setRecipe(next);
+    const version = next.steps.some(s=>['light-effect','dome-oscillate','forward'].includes(s.action.type)) ? 2 : next.version;
+    setRecipe({...next,version});
     setSelected(index);
     setStepText(JSON.stringify(next.steps[index] || {}, null, 2));
     setPreview(false);
@@ -382,6 +391,7 @@ export function AutomationPanels({
       )}
       {kind === "sequences" ? (
         <>
+          <PanicPreset port={port} snapshot={snapshot} busy={busy} play={play} customize={select} stop={()=>runner.cancel()} onMessage={onMessage}/>
           <Text style={s.title}>Protocol</Text>
           <Text>
             Run protocol stops current sources and may move the droid. Editing
@@ -482,8 +492,10 @@ export function AutomationPanels({
                     const steps = [...recipe.steps];
                     steps[selected] = JSON.parse(stepText);
                     const next = { ...recipe, steps };
-                    serializeRecipe(next);
-                    setRecipe(next);
+                    const version = next.steps.some(s=>['light-effect','dome-oscillate','forward'].includes(s.action.type)) ? 2 : next.version;
+                    const updated:Recipe={...next,version};
+                    serializeRecipe(updated);
+                    setRecipe(updated);
                     setPreview(false);
                     onMessage("Step applied to draft; save to retain it.");
                   })

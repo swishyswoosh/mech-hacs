@@ -10,6 +10,7 @@ DATA = json.loads(Path(__file__).with_name('catalog_data.json').read_text())
 MOTION_UNAVAILABLE = DATA['motion_unavailable']
 CHANNELS = DATA['light_channels']
 WIRE_ORDER = [0, 1, 2, 6, 3, 4, 5, 7]
+LIGHT_EFFECT_UNAVAILABLE = 'Use the controller panel to run pulsing or flashing light presets.'
 
 
 def _load(preferences, key):
@@ -36,11 +37,13 @@ def _light(values, selected):
 
 
 def _presets(preferences):
+    version = 1
     raw = _load(preferences, 'lightPresets.v1')
     if raw is not None:
         data = json.loads(raw)
-        if not isinstance(data, dict) or data.get('version') != 1 or not isinstance(data.get('presets'), list):
+        if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] not in (1, 2) or not isinstance(data.get('presets'), list):
             raise ValueError('Unsupported light preset library')
+        version = data['version']
         presets = data['presets']
     else:
         raw = _load(preferences, 'lightPreset')
@@ -56,9 +59,18 @@ def _presets(preferences):
         if not isinstance(name, str) or not name.strip() or name.strip().lower() in names:
             raise ValueError('Invalid or duplicate preset name')
         _light(item.get('values'), item.get('selected'))
+        effect = item.get('effect') if version == 2 else {'mode': 'steady'}
+        if version == 2:
+            if (not isinstance(effect, dict) or effect.get('mode') not in ('steady', 'pulse', 'flash')
+                    or type(effect.get('periodMs')) is not int or not 500 <= effect['periodMs'] <= 10000
+                    or type(effect.get('low')) not in (int, float) or type(effect.get('high')) not in (int, float)
+                    or not 0 <= effect['low'] <= effect['high'] <= 100
+                    or 'durationMs' not in effect
+                    or (effect['durationMs'] is not None and (type(effect['durationMs']) is not int or not 1 <= effect['durationMs'] <= 600000))):
+                raise ValueError('Invalid light effect settings')
         ids.add(item['id'])
         names.add(name.strip().lower())
-        result.append({**item, 'name': name.strip()})
+        result.append({**item, 'name': name.strip(), 'effect': effect})
     return result
 
 
@@ -104,7 +116,15 @@ def catalog(kind, preferences=None):
     result = deepcopy(DATA['catalogs'][kind])
     if kind == 'light_presets':
         existing = {item['id'] for item in result['items']}
-        result['items'].extend(dict(id=p['id'], name=p['name'], available=True, effects=['lights'], required_resources=['lights'], completion='ack') for p in _presets(preferences) if p['id'] not in existing)
+        for preset in _presets(preferences):
+            if preset['id'] in existing:
+                continue
+            steady = preset['effect']['mode'] == 'steady'
+            item = dict(id=preset['id'], name=preset['name'], available=steady,
+                        effects=['lights'], required_resources=['lights'], completion='ack')
+            if not steady:
+                item['reason'] = LIGHT_EFFECT_UNAVAILABLE
+            result['items'].append(item)
     elif kind == 'protocols':
         recipe = _recipe(preferences)
         result['items'][0].update(name=recipe['name'], duration_ms=compile_recipe(recipe)[1])
@@ -152,6 +172,8 @@ def prepare(action, parameters, preferences=None):
                 item = next((item for item in _presets(preferences) if item['id'] == identifier), None)
                 if item is None:
                     raise ValueError('Unknown light preset')
+                if item['effect']['mode'] != 'steady':
+                    raise ValueError(LIGHT_EFFECT_UNAVAILABLE)
                 command = _light(item['values'], item['selected'])
         else:
             settings = parameters['settings']

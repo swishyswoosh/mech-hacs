@@ -395,3 +395,38 @@ async def test_transient_frames_validate_exact_rgb_bytes(rgb):
     with pytest.raises((APIError, ValueError)):
         await client.light_frame(D, rgb)
     assert not client.session.calls
+
+
+@pytest.mark.parametrize('mask,values,settings', [
+    (0x07, [255, 128, 0], {'front_dome_red': 255, 'front_dome_green': 128, 'front_dome_blue': 0}),
+    (0x70, [0, 128, 255], {'rear_dome_red': 0, 'rear_dome_green': 128, 'rear_dome_blue': 255}),
+    (0x08, [80], {'readouts': 80}),
+    (0x80, [90], {'projector': 90}),
+    (0xff, [1, 2, 3, 4, 5, 6, 7, 8], {'front_dome_red': 1, 'front_dome_green': 2,
+        'front_dome_blue': 3, 'readouts': 4, 'rear_dome_red': 5, 'rear_dome_green': 6,
+        'rear_dome_blue': 7, 'projector': 8}),
+])
+async def test_transient_masked_frames_preserve_unselected_channels(mask, values, settings):
+    client = make()
+    client.session.connected = True
+    plans = []
+    async def execute(plan):
+        plans.append(plan)
+        return {'state': 'dispatched'}
+    client.session.execute_prepared = execute
+    assert (await client.light_frame(D, values, mask=mask))['state'] == 'dispatched'
+    assert plans[0].parameters == {'resolved_settings': settings}
+    assert plans[0].command == (26, 14, bytes([0, mask, *values]))
+    assert client._data['operations'] == {} and client._store.data is None
+
+
+@pytest.mark.parametrize('mask,values', [
+    (0, []), (256, [0]), (-1, [0]), (True, [0]), (1.0, [0]), ('1', [0]),
+    (1, []), (1, [0, 1]), (1, [True]), (1, [-1]), (1, [256]), (1, [1.0]),
+    (1, ['0']), (1, None), (1, (0,)),
+])
+async def test_transient_masked_frames_reject_invalid_masks_and_values(mask, values):
+    client = make()
+    with pytest.raises((APIError, ValueError)):
+        await client.light_frame(D, values, mask=mask)
+    assert not client.session.calls

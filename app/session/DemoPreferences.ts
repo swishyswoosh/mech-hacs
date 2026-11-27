@@ -1,10 +1,11 @@
 import type {PreferenceStore} from './types.ts';
 import {loadSettings} from '../library/settings.ts';
+import {readLightPresets, LIGHT_PRESETS_KEY} from '../library/lightPresets.ts';
 
 const key = 'demoEdits.v1';
 const retained = new Set(['controllerSettings', 'interfacePreferences', 'cockpitPreferences',
   'hudIntensity', 'depotEnabled', 'services', 'lightPresets.v1', 'lightPreset', 'lightPresetName',
-  'automation.recipes.v1', 'device.light-recipe.v1']);
+  'automation.recipes.v1', 'device.light-recipe.v1', 'panic.screamDurationMs']);
 type Target = {loadPreference(key:string):string|null; savePreference(key:string,value:string):void|Promise<void>};
 type Edit = {before:string|null; after:string};
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -45,6 +46,14 @@ function applyEdit(name:string,edit:Edit,current:string|null) {
     return JSON.stringify(mergeCollection((before??[]) as unknown[],after,(now??[]) as unknown[],'name'));
   if(name==='lightPresets.v1'&&object(after)) {
     const old=object(before)?before:{},target=object(now)?now:{};
+    if(after.version===2||target.version===2) {
+      const normalize=(data:Record<string,unknown>)=>{
+        const parsed=readLightPresets(k=>k===LIGHT_PRESETS_KEY?JSON.stringify({version:1,presets:[],...data}):null);
+        if(parsed.error)throw Error(parsed.error);
+        return parsed.presets;
+      };
+      return JSON.stringify({version:2,presets:mergeCollection(normalize(old),normalize(after),normalize(target),'id')});
+    }
     return JSON.stringify({...target,version:1,presets:mergeCollection((old.presets??[]) as unknown[],after.presets as unknown[],(target.presets??[]) as unknown[],'id')});
   }
   return JSON.stringify(merge(before,after,now));

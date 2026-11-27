@@ -1,8 +1,11 @@
+import {lightEffectValues,selectedLightCommand,validateLightEffect} from './lightEffects.ts';
+import type {LightEffectSettings} from './lightEffects.ts';
 import { commands } from './commands.ts';
 import {blockedInPark} from './park.ts';
 import { commandClaim } from './ownership.ts';
 import type { Resource } from './ownership.ts';
-import { stopPlan } from './gates.ts';
+import { stopPlan, CommandExpiredError } from './gates.ts';
+import type {CommandAccess} from './gates.ts';
 import type { Command } from './protocol.ts';
 import type { TelemetryEvent } from './telemetryEvents.ts';
 import { streamFields } from './sensors.ts';
@@ -20,6 +23,12 @@ export type RecipeEvent = {
   cid: number;
 };
 export type RecipeAction = {
+  type: 'forward'; speed: number;
+} | {
+  type: 'dome-oscillate'; from: number; to: number; halfCycleMs: number;
+} | {
+  type: 'light-effect'; values: number[]; selected: boolean[]; effect: LightEffectSettings;
+} | {
   type: 'drive';
   speed: number;
   heading: number;
@@ -53,7 +62,7 @@ export interface RecipeStep {
   action: RecipeAction;
 }
 export interface Recipe {
-  version: 1;
+  version: 1 | 2;
   name: string;
   steps: RecipeStep[];
 }
@@ -65,9 +74,18 @@ const integer = (value: unknown, min: number, max: number, name: string) => {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw new Error(`${name} must be ${min}–${max}.`);
   return value;
 };
-export function actionCommand(action: RecipeAction): Command | undefined {
+export function actionCommand(action: RecipeAction, elapsedMs = 0): Command | undefined {
   if (!action || typeof action !== 'object') throw new Error('Unsupported protocol action.');
   switch (action.type) {
+    case 'forward':
+      return commands.tank(integer(action.speed,0,255,'Speed'),action.speed);
+    case 'dome-oscillate':
+      commands.head(action.from); commands.head(action.to); integer(action.halfCycleMs,250,10000,'Dome half-cycle');
+      return commands.head(Math.floor(elapsedMs/action.halfCycleMs)%2 ? action.to : action.from);
+    case 'light-effect':
+      validateLightEffect(action.effect);
+      selectedLightCommand(action.values,action.selected);
+      return selectedLightCommand(lightEffectValues(action.values,action.effect,elapsedMs),action.selected);
     case 'drive':
       return commands.drive(integer(action.speed, 0, 255, 'Speed'), integer(action.heading, 0, 359, 'Heading'));
     case 'head':
@@ -119,12 +137,12 @@ class EventWaitTimeout extends Error {
 }
 function actionResources(action: RecipeAction): Resource[] {
   // A zero or stop still writes its actuator; it cannot overlap another writer.
-  if (action.type === 'drive' || action.type === 'stance') return ['drive', 'stance'];
+  if (action.type === 'drive' || action.type === 'forward' || action.type === 'stance') return ['drive', 'stance'];
   const command = actionCommand(action);
   return command ? commandClaim(command)?.resources || [] : [];
 }
 export function recipeTimeline(recipe: Recipe): TimelineStep[] {
-  if (!recipe || recipe.version !== 1 || typeof recipe.name !== 'string' || !recipe.name.trim() || recipe.name.length > 120 || !Array.isArray(recipe.steps) || recipe.steps.length > 128) throw new Error('Expected a version 1 protocol, a name and at most 128 steps.');
+  if (!recipe || ![1,2].includes(recipe.version) || typeof recipe.name !== 'string' || !recipe.name.trim() || recipe.name.length > 120 || !Array.isArray(recipe.steps) || recipe.steps.length > 128) throw new Error('Expected a version 1 or 2 protocol, a name and at most 128 steps.');
   const timeline: TimelineStep[] = [];
   const ids = new Set<string>();
   for (const step of recipe.steps) {
@@ -134,6 +152,7 @@ export function recipeTimeline(recipe: Recipe): TimelineStep[] {
     integer(step.durationMs, 1, 600000, 'Duration');
     const repeat = integer(step.repeat ?? 1, 1, 100, 'repeat');
     actionCommand(step.action);
+    if(recipe.version===1 && ['light-effect','dome-oscillate','forward'].includes(step.action.type)) throw Error('Effects require a version 2 protocol.');
     for (let i = 0; i < repeat; i++) {
       const atMs = step.atMs + i * step.durationMs,
         endMs = atMs + step.durationMs;
@@ -158,6 +177,16 @@ export function recipeTimeline(recipe: Recipe): TimelineStep[] {
       if (aa?.some(r => bb?.includes(r))) throw new Error(`Resource overlap: ${timeline[i].id} and ${timeline[j].id}.`);
     }
   return timeline;
+}
+export function protocolEvents(timeline:TimelineStep[]) {
+ return timeline.flatMap(step=>{
+  const events=[{at:step.atMs,start:true,step},{at:step.endMs,start:false,step}];
+  const action=step.action;
+  const cadence=action.type==='dome-oscillate'?action.halfCycleMs:
+   action.type==='light-effect'||action.type==='forward'||(action.type==='drive'&&action.speed>0)?100:0;
+  if(cadence)for(let at=step.atMs+cadence;at<step.endMs;at+=cadence)events.push({at,start:true,step});
+  return events;
+ }).sort((a,b)=>a.at-b.at||Number(a.start)-Number(b.start)||Number(b.step.action.type==='wait-event')-Number(a.step.action.type==='wait-event'));
 }
 export function moveRecipeStep(input: Recipe, index: number, direction: -1 | 1): Recipe {
   const recipe = parseRecipe(serializeRecipe(input));
@@ -187,8 +216,12 @@ export function parseRecipe(text: string): Recipe {
 export function serializeRecipe(recipe: Recipe): string {
   return JSON.stringify(validateRecipe(recipe), null, 2);
 }
-function endCommands(action: RecipeAction): Command[] {
+export function endCommands(action: RecipeAction, lights: Array<number|undefined> = []): Command[] {
   switch (action.type) {
+    case 'forward':
+      return [commands.tank(0,0)];
+    case 'light-effect':
+      return [selectedLightCommand(Array.from({length:8},(_,i)=>lights[i]??0),action.selected)];
     case 'drive':
       return [commands.stop()];
     case 'stance':
@@ -209,8 +242,11 @@ export interface AutomationSensorState {
 }
 export interface AutomationPort extends SourceLeasePort {
   readonly parked?: boolean;
+  lightState?(): Array<number|undefined>;
+  lightRevision?(): unknown;
+  effectConnection?(): unknown;
   sensorState?(): AutomationSensorState | undefined;
-  execute(command: Command): Promise<unknown>;
+  execute(command: Command, access?: CommandAccess): Promise<unknown>;
   armMotion(): void;
   replaceSources?(): Promise<void>;
   stop(): Promise<void>;
@@ -238,23 +274,27 @@ export class AutomationRunner {
   private active = false;
   private sourceLease?: SchedulerSourceLease;
   private eventCleanup?: () => void;
+  private restoreEffects?:()=>Promise<void>;
   private waits = new Set<() => void>();
   private port: AutomationPort;
   private changed: (snapshot: RunSnapshot) => void;
-  constructor(port: AutomationPort, changed: (snapshot: RunSnapshot) => void = () => {}) {
+  private clock:{now:()=>number;wait?:(ms:number)=>Promise<void>};
+  constructor(port: AutomationPort, changed: (snapshot: RunSnapshot) => void = () => {}, clock: {now:()=>number;wait?:(ms:number)=>Promise<void>} = {now:()=>performance.now()}) {
+    this.clock=clock;
     this.port = port;
     this.changed = changed;
   }
   private async delay(ms: number, generation: number) {
-    const until = performance.now() + ms;
-    while (generation === this.generation && performance.now() < until) {
+    if(this.clock.wait){await this.clock.wait(Math.max(0,ms));if(generation===this.generation)this.sourceLease?.pulse();return;}
+    const until = this.clock.now() + ms;
+    while (generation === this.generation && this.clock.now() < until) {
       await new Promise<void>(resolve => {
         const done = () => {
           clearTimeout(timer);
           this.waits.delete(done);
           resolve();
         };
-        const timer = setTimeout(done, Math.max(1, Math.ceil(Math.min(50, until - performance.now()))));
+        const timer = setTimeout(done, Math.max(1, Math.ceil(Math.min(50, until - this.clock.now()))));
         this.waits.add(done);
       });
       // Dispatcher progress through a timed wait renews the lease. Pending droid
@@ -264,6 +304,7 @@ export class AutomationRunner {
   }
   async cancel(sendStop = true) {
     if (!this.active) return;
+    const restore=this.restoreEffects;
     this.generation++;
     this.active = false;
     this.sourceLease?.close();
@@ -273,7 +314,7 @@ export class AutomationRunner {
       status: 'cancelled',
       name: ''
     });
-    if (sendStop) await this.port.stop();
+    if (sendStop) {await this.port.stop();await restore?.();}
   }
   async play(input: Recipe, beforeStart?: () => Promise<void>): Promise<void> {
     if (this.active) throw new Error('Stop the current run first.');
@@ -300,6 +341,24 @@ export class AutomationRunner {
     }>();
     let cleanup: (() => void) | undefined;
     let started = 0;
+    const baseline=this.port.lightState?.()??[];
+    const effectConnection=this.port.effectConnection?.();
+    const effects=new Set<RecipeAction>();
+    let lightRevision=this.port.lightRevision?.();
+    const restore=async()=>{
+      if(this.generation>generation+1)return;
+      const cleanupGeneration=this.generation;
+      const current=()=>cleanupGeneration===this.generation&&effectConnection===this.port.effectConnection?.()&&lightRevision===this.port.lightRevision?.();
+      if(!current())return;
+      for(const action of effects){
+        if(!current())return;
+        try {for(const command of endCommands(action,baseline))await this.port.execute(command,{current});}
+        catch(error){if(error instanceof CommandExpiredError)return;throw error;}
+        lightRevision=this.port.lightRevision?.();
+      }
+      effects.clear();
+    };
+    this.restoreEffects=restore;
     let pendingStop: Promise<void> | undefined;
     const fail = async (error: unknown) => {
       if (!valid()) return;
@@ -313,12 +372,13 @@ export class AutomationRunner {
         name: recipe.name,
         error: error instanceof Error ? error.message : String(error)
       });
-      await this.port.stop().catch(() => {});
+      await this.port.stop().then(restore).catch(() => {});
     };
     const sourceLease = new SchedulerSourceLease(this.port, 'automation', valid, error => {
       pendingStop = fail(error);
     }, {
-      externalPulse: true
+      externalPulse: true,
+      drive: !this.port.parked && timeline.some(s=>s.action.type==='drive'||s.action.type==='forward')
     });
     this.sourceLease = sourceLease;
     try {
@@ -330,7 +390,7 @@ export class AutomationRunner {
             return;
           }
           for (const [step, wait] of eventWaits)
-            if (!wait.matched && performance.now() - started < step.endMs &&
+            if (!wait.matched && this.clock.now() - started < step.endMs &&
                 event.at >= wait.openedAt && step.action.type === 'wait-event' &&
                 eventMatches(step.action.event, event)) {
               wait.matched = true;
@@ -356,39 +416,25 @@ export class AutomationRunner {
       if (!(await sourceLease.acquire()) || !valid()) return;
       preflightSensorWaits(timeline, this.port);
       this.port.armMotion();
-      started = performance.now();
-      // Ends sort before starts at a shared boundary, preventing overlapping writes.
-      const events = timeline.flatMap(step => {
-        const events = [{
-          at: step.atMs,
-          start: true,
-          step
-        }, {
-          at: step.endMs,
-          start: false,
-          step
-        }];
-        if (step.action.type === 'drive' && step.action.speed > 0)
-          for (let at = step.atMs + 100; at < step.endMs; at += 100)
-            events.push({
-              at,
-              start: true,
-              step
-            });
-        return events;
-      }).sort((a, b) => a.at - b.at || Number(a.start) - Number(b.start) || (a.step.action.type === 'wait-event' ? -1 : 0) - (b.step.action.type === 'wait-event' ? -1 : 0));
+      started = this.clock.now();
+      const events = protocolEvents(timeline);
       for (const event of events) {
-        await this.delay(event.at - (performance.now() - started), generation);
+        await this.delay(event.at - (this.clock.now() - started), generation);
         if (!valid() || !sourceLease.pulse()) return;
         const action = event.step.action;
+        if(event.start && action.type==='light-effect' && this.clock.now()-started>=Math.min(event.step.endMs,event.at+100)) continue;
         const parkedCommand = actionCommand(action);
-        if (this.port.parked && (action.type === 'drive' || (parkedCommand && blockedInPark(parkedCommand)))) {
+        if (this.port.parked && (action.type === 'drive' || action.type === 'forward' || (parkedCommand && blockedInPark(parkedCommand)))) {
           this.changed({status:'running',name:recipe.name,step:`${event.step.id} · skipped in Park`});
           continue;
         }
         const checkDeadline = () => {
-          if (event.start && (performance.now() - started - event.at > 250 || performance.now() - started >= event.step.endMs)) throw new Error('Scheduling deadline missed; stale actions cancelled');
+          if (event.start && (this.clock.now() - started - event.at > 250 || this.clock.now() - started >= event.step.endMs)) throw new Error('Scheduling deadline missed; stale actions cancelled');
         };
+        const current=()=>valid()&&(!event.start||(
+          this.clock.now()-started<event.step.endMs&&
+          (action.type==='light-effect'?this.clock.now()-started<event.at+100:this.clock.now()-started-event.at<=250)
+        ));
         checkDeadline();
         if (event.step.action.type === 'wait-event') {
           if (event.start) {
@@ -406,7 +452,7 @@ export class AutomationRunner {
             const timer = setTimeout(() => {
               close();
               if (valid() && !wait.matched) pendingStop = fail(new EventWaitTimeout(step.id, action.onTimeout));
-            }, Math.max(0, Math.ceil(step.endMs - (performance.now() - started))));
+            }, Math.max(0, Math.ceil(step.endMs - (this.clock.now() - started))));
             wait.close = close;
             this.waits.add(close);
             eventWaits.set(step, wait);
@@ -417,7 +463,7 @@ export class AutomationRunner {
             if (!wait?.matched) throw new EventWaitTimeout(event.step.id, event.step.action.onTimeout);
           }
         }
-        const list = event.start ? [actionCommand(event.step.action)].filter((c): c is Command => !!c) : endCommands(event.step.action);
+        const list = event.start ? [actionCommand(event.step.action, Math.max(0,this.clock.now()-started-event.step.atMs))].filter((c): c is Command => !!c) : endCommands(event.step.action, baseline);
         this.changed({
           status: 'running',
           name: recipe.name,
@@ -429,14 +475,31 @@ export class AutomationRunner {
           checkDeadline();
           this.port.armMotion();
         }
+        if(event.start && action.type==='light-effect')effects.add(action);
         for (const command of list) {
           if (!valid()) return;
           checkDeadline();
-          await this.port.execute(command);
+          const restoring=!event.start&&action.type==='light-effect';
+          const expectedRevision=lightRevision;
+          const commandCurrent=()=>current()&&(!restoring||(effectConnection===this.port.effectConnection?.()&&expectedRevision===this.port.lightRevision?.()));
+          try {await this.port.execute(command,{current:commandCurrent});}
+          catch(error){
+            if(!(error instanceof CommandExpiredError))throw error;
+            if(!valid())return;
+            if(action.type==='light-effect'){
+              if(!sourceLease.pulse())return;
+              continue;
+            }
+            checkDeadline();
+            throw error;
+          }
+          lightRevision=this.port.lightRevision?.();
           if (!valid() || !sourceLease.pulse()) return;
         }
+        if(!event.start&&action.type==='light-effect')effects.delete(action);
       }
       if (valid()) {
+        effects.clear();
         this.active = false;
         this.changed({
           status: 'completed',
@@ -452,6 +515,7 @@ export class AutomationRunner {
       cleanup?.();
       if (this.eventCleanup === cleanup) this.eventCleanup = undefined;
       await pendingStop;
+      if(this.restoreEffects===restore)this.restoreEffects=undefined;
     }
   }
 }

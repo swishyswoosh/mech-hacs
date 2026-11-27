@@ -285,8 +285,9 @@ class PanelService:
                             item.pop("reason", None)
                     return result
             if suffix in {"lights/open", "lights/frame"} and method == "POST":
-                expected = {"client_id"} if suffix == "lights/open" else {"client_id", "rgb", "token"}
-                if not isinstance(body, dict) or set(body) != expected:
+                expected = ({"client_id"},) if suffix == "lights/open" else (
+                    {"client_id", "rgb", "token"}, {"client_id", "mask", "values", "token"})
+                if not isinstance(body, dict) or set(body) not in expected:
                     raise ValueError("Invalid light frame fields")
                 client_id = body["client_id"]
                 if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
@@ -306,7 +307,9 @@ class PanelService:
                     raise ValueError("Light animation was revoked; start a new animation explicitly")
                 # No asynchronous admission gap between lease validation and
                 # the client's native STOP-generation fence.
-                return await client.light_frame(droid, body["rgb"])
+                if "rgb" in body:
+                    return await client.light_frame(droid, body["rgb"])
+                return await client.light_frame(droid, body["values"], mask=body["mask"])
             if suffix == "park" and method == "POST":
                 if not isinstance(body, dict) or set(body) != {"client_id", "parked"} or type(body['parked']) is not bool:
                     raise ValueError("Invalid Park request")

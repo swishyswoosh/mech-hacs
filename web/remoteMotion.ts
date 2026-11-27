@@ -1,7 +1,8 @@
+import {assertCommandCurrent,CommandExpiredError} from '../core/gates.ts';
 class MotionStopError extends Error {}
 
 type Action = 'drive' | 'dome' | 'stance' | 'animation' | 'protocol';
-type Demand = { action: Action; parameters: Record<string, unknown>; revision: number };
+type Demand = { action: Action; parameters: Record<string, unknown>; revision: number; current?:()=>boolean };
 type Lease = { path: string; lease_id: string; token?: string };
 type Transport = <T>(path: string, method: string, body: unknown) => Promise<T>;
 
@@ -36,7 +37,8 @@ export class RemoteMotion {
       this.deadline = Math.min(this.cap, Date.now() + 250);
     }
   }
-  async set(path: string, action: Action, parameters: Record<string, unknown>, duration: number) {
+  async set(path: string, action: Action, parameters: Record<string, unknown>, duration: number, admission?:()=>boolean) {
+    assertCommandCurrent(admission);
     const generation = this.generation;
     if (this.releasing) throw Error('Wait for motion STOP to finish.');
     if (this.demand && this.demand.action !== action) {
@@ -45,8 +47,9 @@ export class RemoteMotion {
       if (this.generation !== generation + 1) throw Error('Motion start canceled.');
     }
     const current = this.generation;
+    assertCommandCurrent(admission);
     const revision = ++this.revision;
-    this.demand = {action, parameters, revision};
+    this.demand = {action, parameters, revision, current:admission};
     const starting = !this.timer;
     if (starting) {
       this.cap = Date.now() + 60000;
@@ -60,6 +63,7 @@ export class RemoteMotion {
         if (this.work) { this.renewalDue = true; return; }
         if (this.demand?.action !== 'protocol' && Date.now() < this.nextExchangeAt) return;
         void this.tick(path, current).catch(error => {
+          if(error instanceof CommandExpiredError&&this.demand?.action==='protocol')return;
           if (current !== this.generation) return;
           this.expired();
           void this.release().catch(() => {});
@@ -75,6 +79,7 @@ export class RemoteMotion {
         else await new Promise<void>(resolve => this.waiters.add(resolve));
       }
       catch (error) {
+        if(error instanceof CommandExpiredError&&action==='protocol')throw error;
         if (current === this.generation) {
           this.expired();
           await this.release().catch(() => {});
@@ -100,7 +105,8 @@ export class RemoteMotion {
       // freshness exchange. Keep one write in flight and the 10 Hz start cap.
       if (succeeded && this.renewalDue && generation === this.generation && this.demand &&
           Date.now() >= this.nextExchangeAt && Date.now() < this.deadline)
-        void this.tick(path, generation).catch(() => {
+        void this.tick(path, generation).catch(error => {
+          if(error instanceof CommandExpiredError&&this.demand?.action==='protocol')return;
           if (generation !== this.generation) return;
           this.expired(); void this.release().catch(() => {});
         });
@@ -125,12 +131,20 @@ export class RemoteMotion {
       const challenge = await this.request<{token: string}>(`${lease.path}/challenge`, 'POST', {client_id: this.clientId, lease_id: lease.lease_id});
       token = challenge.token;
     }
-    lease.token = undefined;
+    lease.token = token;
     // Re-read the latest target after admission; never drain a backlog.
     if (generation !== this.generation || !this.demand) return;
     const demand = this.demand;
     const fresh = demand.revision > this.sentRevision;
+    if(fresh||demand.action==='drive'){
+      try {assertCommandCurrent(demand.current);}
+      catch(error){
+        if(error instanceof CommandExpiredError&&demand.action==='protocol')this.sentRevision=demand.revision;
+        throw error;
+      }
+    }
     const action = fresh || demand.action === 'drive' ? demand.action : 'renew';
+    lease.token = undefined;
     const result = await this.request<{state: string; confirmation?: string; token?: string}>(`${lease.path}/command`, 'POST', {
       client_id: this.clientId, lease_id: lease.lease_id, token, action,
       parameters: action === 'renew' ? {} : demand.parameters,

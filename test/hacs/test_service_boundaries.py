@@ -24,6 +24,8 @@ from custom_components.mech.button import MechButton
 from custom_components.mech.coordinator import MechCoordinator
 from custom_components.mech.services import async_setup_services
 from test_bluetooth_client import Storage
+from test_bluetooth_client import make as make_bluetooth_client
+from test_light_effect_presets import library
 from test_operation_policies import GatedGatt
 
 
@@ -118,6 +120,28 @@ async def test_admin_automation_and_read_only_queries_remain_available(boundary)
                                                 context=Context(user_id=reader.id))
         assert result
     assert len(client.calls) == 6
+
+
+@pytest.mark.parametrize('mode', ['steady', 'pulse', 'flash'])
+async def test_apply_lights_service_respects_saved_effect_availability(boundary, mode):
+    hass, coordinator, _ = boundary
+    client = make_bluetooth_client()
+    client.droid_id = 'r2'
+    client.session.connected = True
+    coordinator.client = client
+    await client.save_preferences('r2', 0, library(mode))
+    data = {'droid_id': 'r2', 'preset_id': 'saved-lights', 'wait': 'terminal'}
+    if mode == 'steady':
+        result = await hass.services.async_call('mech', 'apply_lights', data,
+                                                blocking=True, return_response=True)
+        assert result['state'] == 'dispatched'
+        assert client.session.calls == [{'resolved_settings': {
+            'front_dome_red': 10, 'front_dome_green': 20, 'front_dome_blue': 30},
+            'preset_id': 'saved-lights'}]
+    else:
+        with pytest.raises(HomeAssistantError, match='available'):
+            await hass.services.async_call('mech', 'apply_lights', data, blocking=True)
+        assert client.session.calls == []
 
 
 async def test_button_cannot_drop_non_admin_context(boundary):

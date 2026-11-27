@@ -43,6 +43,7 @@ export function BrightnessSlider({
   onChange,
   compact = false,
   dense = false,
+  short = false,
 }: {
   id: string;
   label: string;
@@ -50,6 +51,7 @@ export function BrightnessSlider({
   onChange: (n: number) => void;
   compact?: boolean;
   dense?: boolean;
+  short?: boolean;
 }) {
   const colors = useColors();
 
@@ -77,7 +79,7 @@ export function BrightnessSlider({
           "aria-label": label,
           onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
             bounded(Number(event.target.value)),
-          style: { margin: 0, width: dense ? undefined : "100%", flex:dense?1:undefined, minWidth:0, minHeight: compact ? 32 : 56, accentColor: colors.primary },
+          style: { margin: 0, width: dense ? undefined : "100%", flex:dense?1:undefined, minWidth:0, minHeight: short ? 24 : compact ? 32 : 56, accentColor: colors.primary },
         })
       ) : (
         <View
@@ -103,7 +105,7 @@ export function BrightnessSlider({
             onResponderMove={(event) =>
               bounded((event.nativeEvent.locationX / trackWidth) * 255)
             }
-            style={{ height: dense ? 32 : compact ? 36 : 56, justifyContent: "center" }}
+            style={{ height: short ? 24 : dense ? 32 : compact ? 36 : 56, justifyContent: "center" }}
           >
             <View
               pointerEvents="none"

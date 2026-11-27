@@ -1,3 +1,4 @@
+import {rememberLights} from '../../core/lightEffects.ts';
 import {
   cockpitSchema,
   routineTelemetryIntervalMs,
@@ -16,7 +17,7 @@ import type {
   ServiceReading,
   ServiceState,
 } from "../../core/index.ts";
-import { commands, DroidResponseError } from "../../core/index.ts";
+import { commands, DroidResponseError, assertCommandCurrent } from "../../core/index.ts";
 import { batteryResponse } from "./compatibility.ts";
 import { SensorSession } from "../../core/sensorSession.ts";
 import { SessionConnection } from "./SessionConnection.ts";
@@ -361,6 +362,7 @@ export abstract class SessionOperations extends SessionConnection {
     }
   }
   async execute(command: Command, access: CommandAccess = {}) {
+    assertCommandCurrent(access.current);
     assertParkAllows(this.snapshot.parked, command);
     const controller = this.controller;
     const generation = this.activity.generation;
@@ -399,14 +401,17 @@ export abstract class SessionOperations extends SessionConnection {
       };
       await this.hooks.beforeExecute?.(command, access);
       check();
+      assertCommandCurrent(access.current);
       // Platform hooks may await native cleanup; revocation also fences their send callback.
       const send = () => {
         check();
+        assertCommandCurrent(access.current);
         this.sessionBattery.noteCommand(command);
         return controller.command(command, access);
       };
       const packet = this.hooks.execute ? await this.hooks.execute(command, send) : await send();
       check();
+      rememberLights(this,this.connectionEpoch,command);
       this.publish({});
       this.telemetry.emit({ ...metadata, phase: "acknowledged" });
       if (command.did === 0x13 && command.cid === 3)
