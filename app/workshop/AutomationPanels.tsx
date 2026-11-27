@@ -34,7 +34,7 @@ import {
   saveReviewedRecipeFile,
 } from "../../core/automationFiles.ts";
 import type { RecipeFileReview } from "../../core/automationFiles.ts";
-import {readSavedRecipes, saveSavedRecipe} from "./savedRecipes.ts";
+import {readSavedRecipes, saveSavedRecipe, deleteSavedRecipe} from "./savedRecipes.ts";
 const initial: Recipe = {
   version: 1,
   name: "Greeting",
@@ -176,6 +176,7 @@ export function AutomationPanels({
     [transfer, setTransfer] = useState(""),
     [preview, setPreview] = useState(false);
   const [advanced,setAdvanced]=useState(false);
+  const [deleteTarget,setDeleteTarget]=useState<Recipe>(),[deleting,setDeleting]=useState(false);
   const [fileReview, setFileReview] = useState<{
       direction: "import" | "export";
       value: RecipeFileReview;
@@ -417,12 +418,22 @@ export function AutomationPanels({
             <Text accessibilityRole="alert">{savedRecipes.error}</Text>
           )}
           {savedRecipes.recipes.map((item, index) => (
-            <Button
-              key={index}
-              title={`Open ${item.name}`}
-              onPress={() => select(parseRecipe(serializeRecipe(item)))}
-            />
+            <View key={index} style={s.row}>
+              <Button title={`Open ${item.name}`} onPress={() => select(parseRecipe(serializeRecipe(item)))}/>
+              <Button title={`Delete ${item.name}`} disabled={!!savedRecipes.error||deleting} onPress={()=>setDeleteTarget(parseRecipe(serializeRecipe(item)))}/>
+            </View>
           ))}
+          {deleteTarget&&<View style={s.card}>
+            <Text>Delete saved protocol “{deleteTarget.name}”? The open draft and exported files are kept.</Text>
+            <View style={s.row}>
+              <Button title="Cancel deletion" disabled={deleting} onPress={()=>setDeleteTarget(undefined)}/>
+              <Button title="Confirm delete protocol" disabled={deleting} onPress={()=>void attempt(async()=>{
+                setDeleting(true);
+                try{await deleteSavedRecipe(port,deleteTarget);setDeleteTarget(undefined);onMessage('Saved protocol deleted.');}
+                finally{setDeleting(false);setSavedRecipes(readSavedRecipes(port));}
+              })}/>
+            </View>
+          </View>}
           <Field
             label="Name"
             value={recipe.name}

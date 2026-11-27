@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "6b6f4d388137cf6cbef114012408551759a022ab",
+  "commit": "5621c63198ea72b1118217a0b07ba38fca8be3b4",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -147,7 +147,7 @@
     "app/theme/useColors.ts": "4ca747c17165ea59874b2904e021af1b20bccb15578f823cfa667099b28ab659",
     "app/version.ts": "eaea44ce427006231489b19be938de565f8cabd20437b8f198726d46b7fe87a4",
     "app/workshop/AudioControls.tsx": "5e2b8663864448b79f83d9ba431e99bb1af0b4804e3045574ce6378b4f147d22",
-    "app/workshop/AutomationPanels.tsx": "e5dadb0c09858cff83930a25e308c45bcd7c9a7b1697d0505eb6942ba36c4b60",
+    "app/workshop/AutomationPanels.tsx": "cf6155dc2a44e6339ef29711c19d2bc3ad2461051ad02dec5c5c85f4ec836631",
     "app/workshop/BatteryProfilingPanel.tsx": "d6eca42dab960d61e8787597e11b4f63dfc0b026c096b4c85f8fab452d05f7a6",
     "app/workshop/BatteryVoltageGraph.tsx": "e79ae2c52af6fa4d11141131b11300286a0476ae3b823705c1cb647096cc570f",
     "app/workshop/CompactLayout.tsx": "53322048e6d131d00d4c5dea665548bd8f3cd1cc2635e6308839591cbbcaaa81",
@@ -180,7 +180,7 @@
     "app/workshop/primitives.tsx": "67faa99c3e6495fc5129d550ad2bb464dcbe04b6886c8a2a377dc542322a35f9",
     "app/workshop/protocolStepDraft.ts": "5431cd6e603f058293500d62f4656820adc8d32195b82da9faf7f7ee784535ba",
     "app/workshop/rawCommand.ts": "8f1db40dabed7bc4f4f8e28ee10e6e789262bbd42405b3ccdee888037814d5ea",
-    "app/workshop/savedRecipes.ts": "d6b90234a8efa920667f5c42573066d81d026fc02b53445bfd62012ca3110f76",
+    "app/workshop/savedRecipes.ts": "443f7691e6a55221cb875edba3cb5fb445a79598ab7bd2c197ac3e3afc914b2c",
     "app/workshop/sensorDetails.ts": "84703aae451f58f6ef7d90b7e355cab56549c36ff8ae048ab126ea105dee3da7",
     "app/workshop/sensorExport.ts": "db87cd2f490c22cc1b1a702d18b2b0bc30026f8f055ac5d5b16d17cea7e7fae2",
     "app/workshop/sensorViews.ts": "9288d19e5b87552e836c6dbb6545a96717f1ee0c0207d61915c63fb2c73aef61",

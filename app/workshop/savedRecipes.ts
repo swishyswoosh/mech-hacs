@@ -41,3 +41,14 @@ export async function saveSavedRecipe(port: RecipeStorage, recipe: Recipe): Prom
   await port.savePreference(preference, JSON.stringify(next));
   return next;
 }
+
+export async function deleteSavedRecipe(port: RecipeStorage, reviewed: Recipe): Promise<Recipe[]> {
+  const current = readSavedRecipes(port);
+  if (current.error) throw new Error(current.error);
+  const saved = current.recipes.find(item => item.name === reviewed.name);
+  if (!saved || serializeRecipe(saved) !== serializeRecipe(reviewed))
+    throw new Error('This saved protocol changed. Review it again before deleting.');
+  const next = current.recipes.filter(item => item.name !== reviewed.name);
+  await port.savePreference(preference, JSON.stringify(next));
+  return next;
+}
