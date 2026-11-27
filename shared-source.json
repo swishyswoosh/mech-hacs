@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "5a1b3b94c13d4a36596a0d8db7502255fd581ae5",
+  "commit": "7220007fbe31c320c67e47a41e3c57991fd2ba05",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -43,7 +43,7 @@
     "app/components/FigureState.ts": "1d12b0b926f0a80f6d1969d9806845118a2c2d8eccde41a93b7aacd8c033b284",
     "app/components/Hud.tsx": "0432ca6fb93f7ad79fc626326e97e798de8a88598308a8f049da18848fdd1b44",
     "app/components/HudPage.tsx": "dcb5934b9b0180404ae69b74fea8ecfff025bbf702d0ba2c0e165edeeab35555",
-    "app/components/Icon.tsx": "d3a77995cd6d89db9c11cbcfbfbfc27122cd04fe44a3e2dde4055be8d6994438",
+    "app/components/Icon.tsx": "de393fcc23606de2000df06e57f3e7694ef040f41b5d2179a3b15d903a8f23c0",
     "app/components/Joystick.tsx": "7fc656e6b82818fc1f3023d650dd89ab293216cde03ca02eba6ce92c8161042a",
     "app/components/Overlays.tsx": "8058d6d529ea071e91ed4e57b61eb33c9d4d53680344e675132f6866f2b0fd97",
     "app/components/PopupSensors.tsx": "2cf6b002131582e3f1f2f66bfe441b77af52f09f06b4dd3035d9b67e9f3121f8",
@@ -72,7 +72,7 @@
     "app/navigation/BrowserBack.ts": "10fdedba145c282fa7f0755c30f7b22bca061abaa8e3abb1d41ef3ecabd97cec",
     "app/navigation/ControllerShell.tsx": "06b9a44af2d97f49027fef95eec720d24d0bc87451400def6f9b71cca51ee882",
     "app/navigation/HubSheet.tsx": "b818a1d318b1466eec4f61f6e3d60ff3733f94f0cec4024443a70fba35541695",
-    "app/navigation/HudHeader.tsx": "78746cb988817636a29a835431b96de7819c90bd2e5444426ea21c1091b626c1",
+    "app/navigation/HudHeader.tsx": "af549a35910b2b788d7c660d277f7be19bdeb323379f14ddce82f7263952df6d",
     "app/navigation/Navigator.ts": "f0273efdffbe11136095d7b701ae7466753f947805bb122a7dd05d2eac19191c",
     "app/navigation/PauseGate.ts": "737d7826c35207eea2a14e06d76ceea48a373e80c48ed9e205bb8d21d1a35708",
     "app/navigation/comlink.ts": "8a69fe6e5556ef55ce18c5deae0bbae3e65df0ce74f67d146e19732e3b2fc980",

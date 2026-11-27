@@ -119,7 +119,7 @@ export function HudHeader({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <HudButton
               label="Droid connections"
-              icon={connected ? "bluetooth" : "bluetooth-off"}
+              icon="bluetooth"
               compact
               style={iconStyle}
               onPress={() => navigate("launch")}
