@@ -30,3 +30,10 @@ html[data-r2-theme] input::selection, html[data-r2-theme] textarea::selection { 
 .hud-tooltip-label{display:none;position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);z-index:1000;pointer-events:none;white-space:nowrap;padding:6px 9px;border:1px solid var(--r2-line2);border-radius:6px;background:var(--r2-panelRaised);color:var(--r2-text);box-shadow:0 3px 12px #0004;font:12px/16px Inter,system-ui,sans-serif}
 .hud-tooltip:hover>.hud-tooltip-label,.hud-tooltip:has(:focus-visible)>.hud-tooltip-label{display:block}
 @media(max-width:600px){.hud-tooltip-label{left:0;transform:none}}
+
+.cockpit-gear-slider{appearance:none;writing-mode:vertical-lr;direction:ltr;touch-action:none;cursor:ns-resize;outline-offset:2px}
+.cockpit-gear-slider:focus-visible{outline:2px solid var(--r2-primary)}
+.cockpit-gear-slider::-webkit-slider-runnable-track{background:transparent;width:32px}
+.cockpit-gear-slider::-webkit-slider-thumb{appearance:none;width:32px;height:32px;background:transparent;border:0}
+.cockpit-gear-slider::-moz-range-track{background:transparent;width:32px}
+.cockpit-gear-slider::-moz-range-thumb{width:32px;height:32px;background:transparent;border:0}

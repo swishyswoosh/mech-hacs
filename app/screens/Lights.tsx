@@ -1,6 +1,6 @@
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Pressable,
@@ -20,8 +20,8 @@ import { Field } from "../library/Fields.tsx";
 import {
   lightPreset,
   colorToChannels,
-  selectedLightCommand,
 } from "../library/lights.ts";
+import {LightUpdates} from '../library/LightUpdates.ts';
 import {
   readLightPresets,
   saveLightPreset,
@@ -54,7 +54,6 @@ export function Lights({
 
   const [values, setValues] = useState(() => lightPreset("Idle")),
     [selected, setSelected] = useState(() => Array(8).fill(true) as boolean[]),
-    [busy, setBusy] = useState(false),
     [tab, setTab] = useState("front"),
     [name, setName] = useState("");
   const [savedLibrary, setSavedLibrary] = useState(() =>
@@ -85,21 +84,27 @@ export function Lights({
   const { width, height } = useWindowDimensions();
   const [chooserSize, setChooserSize] = useState({ width: 480, height: 180 });
   const low = width > height && height < 600;
-  const update = (index: number, value: number) =>
-    setValues((old) => old.map((v, i) => (i === index ? value : v)));
-  const apply = async (channels: boolean[]) => {
-    if (!ready || busy) return;
-    setBusy(true);
-    try {
-      const command = selectedLightCommand(values, channels);
-      session.assertManualSource(command);
-      await execute(command);
-    } catch (error) {
-      notify(String(error));
-    } finally {
-      setBusy(false);
-    }
+  const draftValues = useRef(values);
+  draftValues.current = values;
+  const latest = useRef({ready,execute,notify});
+  latest.current = {ready,execute,notify};
+  const updates = useMemo(() => new LightUpdates(command => {
+    session.assertManualSource(command);
+    return latest.current.execute(command);
+  }, () => latest.current.ready && session.store.getSnapshot().safety.canControl,
+  error => latest.current.notify(String(error))), [session]);
+  useEffect(() => {
+    const remove = session.registerCancel(() => updates.cancel());
+    return () => { updates.cancel();remove(); };
+  }, [session,updates]);
+  useEffect(() => { if (!ready) updates.cancel(); }, [ready,updates]);
+  const change = (next:number[], channels:boolean[]) => {
+    draftValues.current = next;
+    setValues(next);
+    updates.set(next,channels);
   };
+  const update = (index:number, value:number) =>
+    change(draftValues.current.map((old,i) => i === index ? value : old),mask);
   const persist = async (presets: SavedLightPreset[]) => {
     if (savedLibrary.error) throw new Error(savedLibrary.error);
     await session.savePreference(
@@ -140,7 +145,8 @@ export function Lights({
   };
   const load = (preset: SavedLightPreset) => {
     editorGeneration.current++;
-    setValues([...preset.values]);
+    updates.cancel();
+    change([...preset.values],[...preset.selected]);
     setSelected([...preset.selected]);
     setName(preset.name);
     setEditingId(preset.id);
@@ -210,7 +216,7 @@ export function Lights({
     "Projector",
   ];
   const mask = selected.map(
-    (yes, index) => yes && active.channels.includes(index),
+    (yes, index) => active.channels.includes(index) && (tab !== 'presets' || yes),
   );
   const tabKey = (event: React.KeyboardEvent<HTMLElement>) => {
     const index = tabs.findIndex((item) => item.id === tab);
@@ -382,7 +388,7 @@ export function Lights({
                       { width: low ? "48%" : "100%", paddingHorizontal: 4 },
                     ]}
                     onPress={() => {
-                      setValues(lightPreset(preset));
+                      change(lightPreset(preset),Array(8).fill(true));
                       setSelected(Array(8).fill(true));
                       fresh();
                       setTab("presets");
@@ -507,9 +513,9 @@ export function Lights({
                   <HudText muted style={{ fontSize: 12 }}>
                     {editing
                       ? dirty
-                        ? "Unsaved changes · preview only"
-                        : "Selected preset · preview only"
-                      : "Save the current preview as a new preset"}
+                        ? "Unsaved changes"
+                        : "Saved preset selected"
+                      : "Save these light settings as a new preset"}
                   </HudText>
                   <Field
                     id="hud-light-preset-name"
@@ -577,7 +583,7 @@ export function Lights({
                     </View>
                   )}
                   <HudText muted style={{ fontSize: 12 }}>
-                    Channels to apply
+                    Lights in preset
                   </HudText>
                   <View style={s.row}>
                     {channelNames.map((label, index) => (
@@ -587,11 +593,12 @@ export function Lights({
                         accessibilityLabel={`Include ${label}`}
                         accessibilityState={{ checked: selected[index] }}
                         aria-checked={selected[index]}
-                        onPress={() =>
-                          setSelected((old) =>
-                            old.map((yes, i) => (i === index ? !yes : yes)),
-                          )
-                        }
+                        onPress={() => {
+                          const next = selected.map((yes,i) => i === index ? !yes : yes);
+                          setSelected(next);
+                          updates.cancel();
+                          updates.set(draftValues.current,next);
+                        }}
                         style={{
                           flexBasis: "30%",
                           flexGrow: 1,
@@ -637,15 +644,8 @@ export function Lights({
                       ? 112
                       : 220
                 }
-                onChange={(color) =>
-                  setValues((old) =>
-                    colorToChannels(
-                      old,
-                      tab === "front" ? "front" : "rear",
-                      color,
-                    ),
-                  )
-                }
+                onChange={color => change(colorToChannels(draftValues.current,
+                  tab === 'front' ? 'front' : 'rear',color),mask)}
               />
               <View
                 style={{
@@ -736,26 +736,6 @@ export function Lights({
           )}
         </View>
       </View>
-      <View style={[s.footer, low && { paddingTop: 4, gap: 8 }]}>
-        <HudText muted style={{ flex: 1, fontSize: 12 }}>
-          {tab === "presets"
-            ? "Applies all included channels."
-            : readout
-              ? "Applies to both readouts."
-              : "Changes take effect when you press Apply."}
-        </HudText>
-        <HudButton
-          label={
-            tab === "presets"
-              ? "Apply preset"
-              : `Apply ${active.label.toLowerCase()}`
-          }
-          primary
-          style={s.smallButton}
-          disabled={!ready || busy || !mask.some(Boolean)}
-          onPress={() => void apply(mask)}
-        />
-      </View>
     </View>
   );
 }
@@ -805,15 +785,6 @@ const make_s = (colors: Palette) => {
       flexWrap: "wrap",
       gap: 8,
       alignItems: "center",
-    },
-    footer: {
-      flexShrink: 0,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      borderTopWidth: 1,
-      borderTopColor: colors.line,
-      paddingTop: 8,
     },
     smallButton: { minHeight: 36, paddingVertical: 6, paddingHorizontal: 12 },
   });

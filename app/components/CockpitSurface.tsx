@@ -7,6 +7,7 @@ import { HudButton, HudPanel, StopButton } from "./Hud.tsx";
 import { Icon } from "./Icon.tsx";
 import { Tooltip } from "./Tooltip.tsx";
 import { Joystick } from "./Joystick.tsx";
+import { GearShifter } from "./GearShifter.tsx";
 import { DomeDial } from "./DomeDial.tsx";
 import { PulseButton } from "./PulseButton.tsx";
 import { HudText } from "../theme/Theme.tsx";
@@ -26,7 +27,7 @@ type Props = {
   joystick: React.ComponentProps<typeof Joystick>;
   dome: React.ComponentProps<typeof DomeDial>;
   inputStatus: string;
-  onGear: (i: number) => void;
+  onGear: (i: number) => void | Promise<void>;
   onStance: (s: "two" | "three" | "waddle") => void;
   onSlot: (i: number) => void;
   onLibrary: (i: number) => void;
@@ -274,18 +275,9 @@ export function CockpitSurface(p: Props) {
             >
               {stanceControls}
               <View style={{alignItems:"center",gap:low?4:8}} >
-                {<View accessibilityLabel="Vertical gear shifter" style={{width:shifterWidth,height:gearStep * 4,borderWidth:1,borderColor:colors.line2,borderRadius:12,backgroundColor:colors.bg}}>
-                  <View pointerEvents="none" style={{position:"absolute",left:low?44:54,top:gearStep / 2,bottom:gearStep / 2,width:4,borderRadius:2,backgroundColor:colors.line2}} />
-                  {[-1,0,1,2].map((i) => {const selected=p.parked ? i === -1 : p.prefs.gear === i;return <Pressable key={i} accessibilityRole="button"
-                    accessibilityLabel={i === -1 ? 'Park, two-leg stance, wheels locked' : `Gear ${i + 1}, ${p.prefs.gearSpeeds[i]} percent speed cap`}
-                    accessibilityState={{selected,disabled:i === -1 && !p.ready}} disabled={i === -1 && !p.ready} onPress={() => p.onGear(i)}
-                    style={{height:gearStep,width:shifterWidth-2,flexDirection:"row",alignItems:"center",paddingLeft:low?8:10,gap:8}}>
-                    <HudText kind="heading" style={{width:low?16:22,fontSize:low?16:18,color:selected?colors.primary:colors.textMuted}}>{i === -1 ? 'P' : i+1}</HudText>
-                    <View pointerEvents="none" style={{width:low?28:32,height:low?28:32,alignItems:"center",justifyContent:"center"}}>
-                      <View style={{width:selected?(low?28:32):8,height:selected?(low?28:32):8,borderRadius:14,borderWidth:selected?3:1,borderColor:selected?colors.primaryHi:colors.line2,backgroundColor:selected?colors.primary:colors.panel}} />
-                    </View>
-                  </Pressable>;})}
-                </View>}
+                <GearShifter gear={p.prefs.gear} speeds={p.prefs.gearSpeeds}
+                  parked={!!p.parked} ready={p.ready} step={gearStep} width={shifterWidth}
+                  compact={low} onChange={p.onGear} registerCancel={p.joystick.registerCancel} />
                 <View style={{ alignItems: "center", gap: 9 }}>
                 <Tooltip label={p.stopping ? "Stopping motion" : "Stop motion"}>
                 <Pressable
