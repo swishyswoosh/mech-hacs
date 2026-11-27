@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "d93d4982a9619670167925fbdcd1ae0c06a7a321",
+  "commit": "6b6f4d388137cf6cbef114012408551759a022ab",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -147,7 +147,7 @@
     "app/theme/useColors.ts": "4ca747c17165ea59874b2904e021af1b20bccb15578f823cfa667099b28ab659",
     "app/version.ts": "eaea44ce427006231489b19be938de565f8cabd20437b8f198726d46b7fe87a4",
     "app/workshop/AudioControls.tsx": "5e2b8663864448b79f83d9ba431e99bb1af0b4804e3045574ce6378b4f147d22",
-    "app/workshop/AutomationPanels.tsx": "e7058452ee8a5e93e2ed2c67aa1a2f9bcfb25b2dd2e7fdf3a5718e3be8ef1d3d",
+    "app/workshop/AutomationPanels.tsx": "e5dadb0c09858cff83930a25e308c45bcd7c9a7b1697d0505eb6942ba36c4b60",
     "app/workshop/BatteryProfilingPanel.tsx": "d6eca42dab960d61e8787597e11b4f63dfc0b026c096b4c85f8fab452d05f7a6",
     "app/workshop/BatteryVoltageGraph.tsx": "e79ae2c52af6fa4d11141131b11300286a0476ae3b823705c1cb647096cc570f",
     "app/workshop/CompactLayout.tsx": "53322048e6d131d00d4c5dea665548bd8f3cd1cc2635e6308839591cbbcaaa81",
@@ -164,6 +164,7 @@
     "app/workshop/PathSettings.tsx": "30391489bb28770e60b6f414fddc37549646c247d3889f0dc539d26113415d0c",
     "app/workshop/PathTransfer.tsx": "389dd6cbb2088a3fb500d9393e41b6a6a7d79f895fdc1ef6cca6129ca94d4a3d",
     "app/workshop/PoseTracePanel.tsx": "296d58b5fe8c5bf82d4da3845debb3a2431f98193e44361434b3b7990b98f38c",
+    "app/workshop/ProtocolStepEditor.tsx": "ca0a800896e5b9afa82b838b9a614b3f52b79ca99f654e016069ab8e2ffa8946",
     "app/workshop/RawConsole.tsx": "ad885f4d45688ba50ed3b1e8b7a1844eac210f93785ef095214362e939b688f4",
     "app/workshop/SensorCapture.tsx": "dc9e8aacd25ed78254e287f4fa5d12688b1f8fc01cd3a05171d43efe1a973c5d",
     "app/workshop/SensorDetails.tsx": "cd2e419c482ffa75b80e9cb7afed1aef07ff94559eb70e3fa0937b04ab9a4938",
@@ -177,6 +178,7 @@
     "app/workshop/pathStyles.ts": "d541508e199b4d8794be568697dd35aa06a14339a98c965d3051f891b7ff155c",
     "app/workshop/poseTrace.ts": "cebf83829b5e0cc8bcf58f1265b422d1f5f9169e3f15a44ad5faa4549c699153",
     "app/workshop/primitives.tsx": "67faa99c3e6495fc5129d550ad2bb464dcbe04b6886c8a2a377dc542322a35f9",
+    "app/workshop/protocolStepDraft.ts": "5431cd6e603f058293500d62f4656820adc8d32195b82da9faf7f7ee784535ba",
     "app/workshop/rawCommand.ts": "8f1db40dabed7bc4f4f8e28ee10e6e789262bbd42405b3ccdee888037814d5ea",
     "app/workshop/savedRecipes.ts": "d6b90234a8efa920667f5c42573066d81d026fc02b53445bfd62012ca3110f76",
     "app/workshop/sensorDetails.ts": "84703aae451f58f6ef7d90b7e355cab56549c36ff8ae048ab126ea105dee3da7",

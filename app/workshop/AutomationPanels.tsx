@@ -1,3 +1,4 @@
+import {ProtocolStepEditor} from './ProtocolStepEditor.tsx';
 import {PanicPreset} from './PanicPreset.tsx';
 import {knownLights,lightRevision} from '../../core/lightEffects.ts';
 import {DemoProtocolRunner} from '../session/DemoPlayback.ts';
@@ -47,6 +48,7 @@ const initial: Recipe = {
   ],
 };
 const defaults: RecipeAction[] = [
+  {type:"forward",speed:64},
   {type:'light-effect',values:[255,0,0,255,0,0,255,255],selected:Array(8).fill(true),effect:{mode:'pulse',periodMs:1000,low:0,high:100,durationMs:null}},
   {type:'dome-oscillate',from:55,to:-55,halfCycleMs:750},
   { type: "head", degrees: 0 },
@@ -173,6 +175,7 @@ export function AutomationPanels({
     ),
     [transfer, setTransfer] = useState(""),
     [preview, setPreview] = useState(false);
+  const [advanced,setAdvanced]=useState(false);
   const [fileReview, setFileReview] = useState<{
       direction: "import" | "export";
       value: RecipeFileReview;
@@ -473,12 +476,12 @@ export function AutomationPanels({
           </View>
           {!!recipe.steps.length && (
             <>
-              <Text>
-                Selected step {selected + 1}. Inspector uses milliseconds; drive
-                byte 0–255, heading 0–359°, head -160–180°, stance 0–3, eight
-                LED bytes, sound sector and animation 0–55. Independent
-                resources may overlap.
-              </Text>
+              <ProtocolStepEditor key={JSON.stringify(recipe.steps[selected])} step={recipe.steps[selected]} onApply={step=>{
+                const steps=[...recipe.steps];steps[selected]=step;
+                const next={...recipe,version:2 as const,steps};serializeRecipe(next);select(next,selected);
+              }}/>
+              <Button title={advanced?"Hide advanced JSON":"Advanced JSON"} onPress={()=>setAdvanced(!advanced)}/>
+              {advanced&&<>
               <Field
                 label="Selected step JSON"
                 value={stepText}
@@ -501,6 +504,7 @@ export function AutomationPanels({
                   })
                 }
               />
+              </>}
               <View style={s.row}>
                 <Button
                   title="Move step earlier"
@@ -630,7 +634,7 @@ export function AutomationPanels({
             <View style={s.card}>
               <Text style={s.title}>Review protocol {fileReview.direction}</Text>
               <Text>
-                {fileReview.value.recipe.name} · version 1 ·{" "}
+                {fileReview.value.recipe.name} · version {fileReview.value.recipe.version} ·{" "}
                 {fileReview.value.steps} steps. Import and export do not send
                 droid commands.
               </Text>
