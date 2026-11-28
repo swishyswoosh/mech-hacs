@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Choose an R2-D2 from Home Assistant Bluetooth",
-        "description": "Select a cached device or enter its Bluetooth address. Mech uses Home Assistant's existing Bluetooth connection. Setup does not connect or wake the droid; use Connect when ready. Choose the optional service setting only for an existing Mech API installation.",
+        "description": "Choose your droid from the list or enter its Bluetooth address, then give it a friendly name. For a Mech API service you already run, enable the optional service setting. Open the Mech panel and select Connect when you are ready to use the droid.",
         "data": {
           "address": "Bluetooth device or address",
           "name": "Friendly name",
@@ -25,7 +25,7 @@
       },
       "service": {
         "title": "Connect to the local controller service",
-        "description": "Enter the service address and API token. This does not connect to or wake a droid.",
+        "description": "Enter the address and API token for your Mech API service, then choose the droids you want to use.",
         "data": {
           "url": "Service URL",
           "token": "API token"

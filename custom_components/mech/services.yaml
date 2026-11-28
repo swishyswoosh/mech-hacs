@@ -1,6 +1,6 @@
 connect:
   name: Connect droid
-  description: Explicitly attempt to connect to an enrolled droid; this may wake it.
+  description: Connect to a saved droid. This may wake it.
   fields: &target_fields
     droid_id:
       name: Droid ID
@@ -8,11 +8,11 @@ connect:
       selector: {text: {}}
     config_entry_id:
       name: Controller service
-      description: Required only when more than one configured service contains the same droid ID.
+      description: Choose a controller if the same droid ID appears in more than one configured controller.
       selector: {config_entry: {integration: mech}}
     idempotency_key:
       name: Retry key
-      description: Reuse only for retries of the exact same logical request.
+      description: Reuse this key only when retrying the same action with the same settings.
       selector: {text: {}}
     wait:
       name: Return when
@@ -24,15 +24,15 @@ connect:
       selector: {number: {min: 1, max: 30000, unit_of_measurement: ms, mode: box}}
 disconnect:
   name: Disconnect droid
-  description: Stop activity, request normal sleep, then close Bluetooth after confirmation.
+  description: Disconnect the droid from Home Assistant.
   fields: *target_fields
 stop:
   name: Stop droid activity
-  description: Request priority STOP. Does not disconnect Bluetooth or put the droid to sleep.
+  description: Stop the current activity while keeping the droid connected and awake.
   fields: *target_fields
 play_sound:
   name: Play sound
-  description: Play a catalog sound. Omit the sound ID to use the sound select entity. No automatic wake by default.
+  description: Play a built-in sound, or leave Sound ID blank to use the sound selected in Home Assistant. Skips an unavailable droid by default.
   fields:
     <<: *target_fields
     sound_id:
@@ -60,7 +60,7 @@ play_sound:
       selector: {number: {min: 0, max: 3600000, unit_of_measurement: ms, mode: box}}
 apply_lights:
   name: Apply light preset
-  description: Apply a saved named light preset. Omit the preset ID to use the light preset select entity.
+  description: Apply a saved light preset, or leave Preset ID blank to use the preset selected in Home Assistant.
   fields:
     <<: *target_fields
     preset_id:
@@ -73,7 +73,7 @@ apply_lights:
     cooldown_ms: *cooldown_ms
 run_protocol:
   name: Run protocol
-  description: Run an available non-motion protocol. Motion and unknown effects are rejected in this integration version.
+  description: Run a saved light-only sequence.
   fields:
     <<: *target_fields
     protocol_id:
@@ -86,7 +86,7 @@ run_protocol:
     cooldown_ms: *cooldown_ms
 list_catalog:
   name: List catalog
-  description: Return readable catalog items and IDs without waking the droid. Requires a response variable.
+  description: List sounds, light presets or protocols with their IDs and availability. Store the result in a response variable.
   fields:
     droid_id: {name: Droid ID, required: true, selector: {text: {}}}
     config_entry_id: {name: Controller service, selector: {config_entry: {integration: mech}}}
@@ -96,7 +96,7 @@ list_catalog:
       selector: {select: {options: [sounds, light_presets, protocols]}}
 get_operation:
   name: Get operation result
-  description: Read an operation without retrying it. Dispatched with an ACK is not confirmed physical completion.
+  description: Read the status and result of a previous request.
   fields:
     droid_id: {name: Droid ID, required: true, selector: {text: {}}}
     config_entry_id: {name: Controller service, selector: {config_entry: {integration: mech}}}

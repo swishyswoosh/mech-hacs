@@ -1,6 +1,6 @@
 blueprint:
   name: Droid lights when motion is detected
-  description: Apply a saved light preset on a fresh motion event. Does not drive or wake the droid.
+  description: Apply a saved light preset when the motion sensor detects movement, if the droid is connected and idle.
   domain: automation
   input:
     config_entry_id:

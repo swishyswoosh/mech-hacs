@@ -12,7 +12,7 @@ export interface CatalogItem {
   reason?:string;group?:string;duration_ms?:number;firmware_id?:number;sector?:number;
   completion:'ack';required_resources:string[];
 }
-export const MOTION_UNAVAILABLE='Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable.';
+export const MOTION_UNAVAILABLE='Automations and the standalone service support sounds and lights only.';
 export const LIGHT_EFFECT_UNAVAILABLE='Use the controller panel to run pulsing or flashing light presets.';
 export const LIGHT_SETTING_CHANNELS=['front_dome_red','front_dome_green','front_dome_blue','rear_dome_red','rear_dome_green','rear_dome_blue','readouts','projector'] as const;
 const builtinPresets:LightPreset[]=['Idle','Alert','Party','Off'];
@@ -43,7 +43,7 @@ export function catalog(kind:string,preferences:PreferenceStore):{items:CatalogI
   }
   if(kind==='protocols'){
     const recipe=deviceLightProtocol(preferences),compiled=compileNordicInlineLedRecipe(recipe);
-    return{items:[{id:DEVICE_LIGHT_PROTOCOL_ID,name:recipe.name,available:true,effects:['lights'],required_resources:['lights'],completion:'ack',duration_ms:compiled.durationMs,reason:'Requires Nordic 7.0.101; verified before execution. Schedule duration and cleanup ACK do not prove physical completion.'}]};
+    return{items:[{id:DEVICE_LIGHT_PROTOCOL_ID,name:recipe.name,available:true,effects:['lights'],required_resources:['lights'],completion:'ack',duration_ms:compiled.durationMs,reason:'Requires droid firmware Nordic 7.0.101.'}]};
   }
   if(kind==='paths')return{items:preferences.load('automation.path.v1')===null?[]:[{id:'path-saved',name:'Saved path',available:false,effects:['motion'],required_resources:['drive','stance'],completion:'ack',reason:MOTION_UNAVAILABLE}]};
   throw Error('Unknown catalog kind');

@@ -1,6 +1,6 @@
 blueprint:
   name: Droid sound when a door opens
-  description: Play a selected catalog sound once when a door opens. Does not wake an unavailable droid.
+  description: Play a sound when a door opens, if the droid is connected and idle.
   domain: automation
   input:
     config_entry_id:
@@ -14,7 +14,7 @@ blueprint:
       selector: {text: {}}
     sound_id:
       name: Sound ID
-      description: Use mech.list_catalog or the sound select entity to find the stable catalog ID.
+      description: Use the ID returned by the Mech List catalog action for your chosen sound.
       selector: {text: {}}
     cooldown:
       name: Cooldown

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "11e1965851f68c4a87c28944fc67b5e999344872",
+  "commit": "66b2dfddafa6579036f1294253c21a0a13206cf9",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -236,7 +236,7 @@
     "licenses/android/yoga-LICENSE.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
     "licenses/artwork-MIT.txt": "7a7bd2549956a942b7f879a4f499b5898f06927fbd48692f68648a80ab1b4245",
     "licenses/material-symbols-LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
-    "service/catalogs.ts": "40a8d1ef4d83d7f2208ec9e11963a7315fe86dfafce2398cb20b2ea7733de4be",
+    "service/catalogs.ts": "ce47611fedf5b16883ff5f4740eac4a2194cfd3adb0effc20c571cac32d591cc",
     "web/RemoteApp.tsx": "df518ef7dccbe30416fa8518226db87429ce29476918a4bd4341d42f6b191adc",
     "web/batteryStorage.ts": "35eccfdc7f8a5f9fe0b5bbfc95fc1cb819e40073206e802dbdc5ace02d9ec7e4",
     "web/homeAssistantTransport.ts": "c191ce5bb0b40784f8f4ba38dbbc950bdcb152a07b8d66e39cb291dc2a8f3977",

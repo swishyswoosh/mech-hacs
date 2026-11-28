@@ -3233,7 +3233,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:1",
@@ -3255,7 +3255,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:2",
@@ -3277,7 +3277,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:3",
@@ -3299,7 +3299,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:4",
@@ -3321,7 +3321,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:5",
@@ -3343,7 +3343,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:6",
@@ -3365,7 +3365,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:7",
@@ -3387,7 +3387,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:8",
@@ -3409,7 +3409,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:9",
@@ -3431,7 +3431,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:10",
@@ -3453,7 +3453,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:11",
@@ -3475,7 +3475,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:12",
@@ -3497,7 +3497,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:13",
@@ -3519,7 +3519,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:14",
@@ -3541,7 +3541,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:15",
@@ -3563,7 +3563,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:16",
@@ -3585,7 +3585,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:17",
@@ -3607,7 +3607,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:18",
@@ -3629,7 +3629,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:19",
@@ -3651,7 +3651,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:20",
@@ -3673,7 +3673,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:21",
@@ -3695,7 +3695,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:22",
@@ -3717,7 +3717,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:23",
@@ -3739,7 +3739,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:24",
@@ -3761,7 +3761,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:25",
@@ -3783,7 +3783,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:26",
@@ -3805,7 +3805,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:27",
@@ -3827,7 +3827,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:28",
@@ -3849,7 +3849,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:29",
@@ -3871,7 +3871,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:30",
@@ -3893,7 +3893,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:31",
@@ -3915,7 +3915,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:32",
@@ -3937,7 +3937,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:33",
@@ -3959,7 +3959,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:34",
@@ -3981,7 +3981,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:35",
@@ -4003,7 +4003,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:36",
@@ -4025,7 +4025,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:37",
@@ -4047,7 +4047,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:38",
@@ -4069,7 +4069,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:39",
@@ -4091,7 +4091,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:40",
@@ -4113,7 +4113,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:41",
@@ -4135,7 +4135,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:42",
@@ -4157,7 +4157,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:43",
@@ -4179,7 +4179,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:44",
@@ -4201,7 +4201,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:45",
@@ -4223,7 +4223,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:46",
@@ -4245,7 +4245,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:47",
@@ -4267,7 +4267,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:48",
@@ -4289,7 +4289,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:49",
@@ -4311,7 +4311,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:50",
@@ -4333,7 +4333,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:51",
@@ -4355,7 +4355,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:52",
@@ -4377,7 +4377,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:53",
@@ -4399,7 +4399,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:54",
@@ -4421,7 +4421,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         },
         {
           "id": "animation:55",
@@ -4443,7 +4443,7 @@
             "behavior"
           ],
           "completion": "ack",
-          "reason": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable."
+          "reason": "Automations and the standalone service support sounds and lights only."
         }
       ]
     },
@@ -4513,7 +4513,7 @@
           ],
           "completion": "ack",
           "duration_ms": 2000,
-          "reason": "Requires Nordic 7.0.101; verified before execution. Schedule duration and cleanup ACK do not prove physical completion."
+          "reason": "Requires droid firmware Nordic 7.0.101."
         }
       ]
     },
@@ -4531,7 +4531,7 @@
     "readouts",
     "projector"
   ],
-  "motion_unavailable": "Remote transport motion safety has not been validated. Motion and unknown or mixed effects are unavailable.",
+  "motion_unavailable": "Automations and the standalone service support sounds and lights only.",
   "presets": {
     "preset-idle": {
       "did": 26,
