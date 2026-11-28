@@ -3,7 +3,7 @@ import {canDemonstrate, DemoSession} from './DemoSession.ts';
 import {DemoPreferences} from './DemoPreferences.ts';
 
 type View = {session:ControllerSession;version:number;pending:boolean;error:string};
-/** Retires the entire demo before connection begins; old callbacks retain only a dead demo. */
+/** Retires the offline session before connecting; retained callbacks cannot control the connected droid. */
 export class DemoBoundary {
   private real:ControllerSession;
   private demo?:DemoSession;
@@ -58,7 +58,7 @@ export class DemoBoundary {
     }
     if(!this.connecting&&!this.transfer&&this.needsTransfer&&snapshot.safety.canControl) {
       this.needsTransfer=false;
-      this.transfer=this.preferences!.transfer(this.real).catch(error=>{this.error=`Saved demo edits could not be applied: ${String(error)}`;}).finally(()=>{
+      this.transfer=this.preferences!.transfer(this.real).catch(error=>{this.error=`Saved offline edits could not be applied: ${String(error)}`;}).finally(()=>{
         this.transfer=undefined;this.refresh();
       });
     }

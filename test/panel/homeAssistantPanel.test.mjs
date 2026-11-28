@@ -35,7 +35,7 @@ test('HA host denies nonadmin access and teardown releases a tracked controller 
  assert.equal(f.calls.length,count);assert.equal(f.replies.at(-1).message.response.status,503);
  assert.ok(!JSON.stringify(f.calls).includes('connection.disconnect'));
 });
-test('connection state pushes invalidate offline demos without polling or telemetry traffic',()=>{
+test('connection state pushes invalidate offline sessions without polling or telemetry traffic',()=>{
  const f=fixture();const hass=f.panel._hass;
  const entity={state:'disconnected',attributes:{mech_droid_id:'r2'}};
  f.panel.hass={...hass,states:{'sensor.droid_connection':entity}};

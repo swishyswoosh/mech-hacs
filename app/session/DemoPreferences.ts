@@ -22,7 +22,7 @@ function merge(before:unknown,after:unknown,current:unknown):unknown {
     }
     return result;
   }
-  throw Error('Saved settings changed elsewhere. Your demo edits are retained for review.');
+  throw Error('Saved settings changed elsewhere. Your offline edits are retained for review.');
 }
 function mergeCollection(before:unknown[],after:unknown[],current:unknown[],identity:'id'|'name') {
   const entries=(items:unknown[])=>new Map(items.map(item=>{
@@ -41,7 +41,7 @@ function applyEdit(name:string,edit:Edit,current:string|null) {
   if(current===edit.before||current===edit.after)return edit.after;
   let before:unknown,after:unknown,now:unknown;
   try {before=edit.before===null?null:JSON.parse(edit.before);after=JSON.parse(edit.after);now=current===null?null:JSON.parse(current);}
-  catch {throw Error('Saved settings changed elsewhere. Your demo edits are retained for review.');}
+  catch {throw Error('Saved settings changed elsewhere. Your offline edits are retained for review.');}
   if(name==='automation.recipes.v1'&&Array.isArray(after))
     return JSON.stringify(mergeCollection((before??[]) as unknown[],after,(now??[]) as unknown[],'name'));
   if(name==='lightPresets.v1'&&object(after)) {
@@ -59,7 +59,7 @@ function applyEdit(name:string,edit:Edit,current:string|null) {
   return JSON.stringify(merge(before,after,now));
 }
 
-/** Only explicit configuration edits survive a demonstration. Activity is never stored. */
+/** Only explicit configuration edits carry over from offline use. Activity is never stored. */
 export class DemoPreferences {
   private edits:Record<string,Edit>={};
   private temporary=new Map<string,string>();
@@ -71,12 +71,12 @@ export class DemoPreferences {
   constructor(storage:PreferenceStore,read:(key:string)=>string|null) {
     this.storage=storage;this.read=read;
     try {this.edits=this.readEdits();}
-    catch {this.error='Saved demo edits could not be read. Saving is blocked to preserve them; controls and connection remain available.';}
+    catch {this.error='Saved offline edits could not be read. Saving is blocked to preserve them; controls and connection remain available.';}
   }
   private readEdits() {
     const raw=this.storage.load(key),parsed=raw===null?{}:JSON.parse(raw);
     if(!object(parsed)||Object.entries(parsed).some(([name,value])=>!retained.has(name)||!object(value)||
-      (value.before!==null&&typeof value.before!=='string')||typeof value.after!=='string'))throw Error('Invalid saved demo settings.');
+      (value.before!==null&&typeof value.before!=='string')||typeof value.after!=='string'))throw Error('Invalid saved offline settings.');
     return parsed as Record<string,Edit>;
   }
 
