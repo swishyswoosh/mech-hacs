@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "cfe11476b2cb87b68f0babc15c8455f4e5e7f7df",
+  "commit": "11e1965851f68c4a87c28944fc67b5e999344872",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -84,7 +84,7 @@
     "app/navigation/prepareTaskSwitch.ts": "012c26ad9de36193a84d37362108fdcfed984031e49b7bfd7e2fba88492fc283",
     "app/navigation/serviceNavigation.ts": "03427d441a062b37501b0888f32be14aa796af02d3007aa981c86cbcd848a4d0",
     "app/navigation/stopCurrentActivity.ts": "b5aacad7f1356c84f60a52142318c909c55aed81b7ddf99b1abb8bc891196f47",
-    "app/platform/AppInfo.android.ts": "68722c124a1f90c4f232b10e2056e3852ab8e4160903ace0053ef0fdc53c8502",
+    "app/platform/AppInfo.android.ts": "a340f5672f30c61581f333a4230e616b66369fd2426a9dc477da5004c1d72517",
     "app/platform/AppInfo.ts": "c5b9e663a93fcb512ac351f68ea119bb3aca424dd3744b0a5df343e13de38044",
     "app/platform/CockpitPlatform.android.ts": "a3fb87f2f05316785726866884dc72c4772bf7e8d03f7a01385a3eea3cfc1470",
     "app/platform/CockpitPlatform.ts": "3fee7da5da971f4d4b62dcb3de259488cfde4de797ba396ff1eb08e5b0e6aa71",
