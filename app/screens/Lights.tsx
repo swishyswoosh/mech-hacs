@@ -134,12 +134,13 @@ export function Lights({
   };
   const changeEffect=(next:LightEffectSettings)=>{
     try {
-      const checked=validateLightEffect(next);
-      if(checked.mode==='steady'&&effectPlayer.running){
-        void replaceSelection(()=>{effectSettings.current=checked;setEffect(checked);updates.set(draftValues.current,mask);});
+      validateLightEffect(next);
+      // Preserve the editor's value identity so validation does not reset partial decimal input.
+      if(next.mode==='steady'&&effectPlayer.running){
+        void replaceSelection(()=>{effectSettings.current=next;setEffect(next);updates.set(draftValues.current,mask);});
       } else {
-        if(effectPlayer.running) effectPlayer.update(draftValues.current,mask,checked);
-        effectSettings.current=checked;setEffect(checked);
+        if(effectPlayer.running) effectPlayer.update(draftValues.current,mask,next);
+        effectSettings.current=next;setEffect(next);
       }
     }catch(error){notify(String(error));}
   };
