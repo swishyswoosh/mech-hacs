@@ -1,3 +1,4 @@
+import {depotActionLabel} from "./actionLabels.ts";
 import {DepotDetails} from "./CompactLayout.tsx";
 import { Platform } from "react-native";
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
@@ -73,7 +74,7 @@ export function DiagnosticsPanel({
       onPress={fn}
       style={[styles.button, disabled && { opacity: 0.5 }]}
     >
-      <Text style={styles.buttonText}>{label}</Text>
+      <Text style={styles.buttonText}>{depotActionLabel(label)}</Text>
     </Pressable>
   );
   const entries = useMemo(

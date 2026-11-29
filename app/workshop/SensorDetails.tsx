@@ -1,3 +1,4 @@
+import {depotActionLabel} from "./actionLabels.ts";
 import {DepotDetails} from "./CompactLayout.tsx";
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
@@ -88,7 +89,7 @@ export function SensorDetails({
       onPress={run}
       style={[s.button, disabled && { opacity: 0.55 }]}
     >
-      <Text style={{ color: colors.text }}>{title}</Text>
+      <Text style={{ color: colors.text }}>{depotActionLabel(title)}</Text>
     </Pressable>
   );
   const run = (operation: () => Promise<void>) => {

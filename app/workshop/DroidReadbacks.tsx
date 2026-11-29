@@ -29,8 +29,7 @@ export function DroidReadbacks({
   const colors = useColors();
   const s = useThemedStyles(make_s);
 
-  const [selected, setSelected] = useState(0),
-    [readings, setReadings] = useState<Record<string, Reading>>({}),
+  const [readings, setReadings] = useState<Record<string, Reading>>({}),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [confirmSleep, setConfirmSleep] = useState(false),
@@ -89,53 +88,53 @@ export function DroidReadbacks({
       <Text style={{ color: colors.text }}>{title}</Text>
     </Pressable>
   );
+  const readback = (label: string) => {
+    const reading = readings[label];
+    return reading ? <View style={{gap: 3}}>
+      <Text selectable>{reading.hex}</Text>
+      <Text style={{fontSize: 11}}>
+        {new Date(reading.at).toLocaleString()} · {ready && reading.epoch === epoch && reading.connectionEpoch === snapshot.connectionEpoch ? "Snapshot" : "STALE"}
+      </Text>
+    </View> : <Text muted>—</Text>;
+  };
+  const identityLabels: Record<number, string> = {
+    0: "Main version", 1: "Bootloader", 3: "Board revision", 6: "Hardware address",
+    19: "Stats ID", 23: "Secondary version", 28: "Secondary board",
+    31: "Identifier", 36: "Secondary bootloader",
+  };
   return (
     <View style={s.card}>
       <Text style={s.title}>Identity readback</Text>
       <Text>
         Identity readings show the raw bytes returned by the droid.
       </Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
-      {identityQueries.map((query) =>
-        button(
-          `${query.label}${!query.available ? " · unavailable" : selected === query.cid ? " · selected" : ""}`,
-          () => setSelected(query.cid),
-          !query.available,
-        ),
-      )}
+      <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+        {identityQueries.map(query => <View key={query.cid} style={{flexBasis: 170, flexGrow: 1, gap: 5}}>
+          {button(identityLabels[query.cid], () => read(query.label, query.command()), !query.available || !ready || busy)}
+          {query.available ? readback(query.label) : <Text muted>Unavailable</Text>}
+        </View>)}
       </View>
-      {button(
-        "Read selected identity field",
-        () => {
-          const query = identityQueries.find((item) => item.cid === selected)!;
-          read(query.label, query.command());
-        },
-        !ready || busy,
-      )}
       <Text style={s.title}>Power</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
-      {button(
-        "Read battery voltage bytes",
-        () => read("Battery voltage", commands.battery()),
-        !ready || busy,
-      )}
-      {button(
-        "Read battery state bytes",
-        () => read("Battery state", commands.batteryState()),
-        !ready || busy,
-      )}
-      {button(
-        "Send wake on current ready link",
-        () => read("Wake acknowledgement", commands.wake()),
-        !ready || busy,
-      )}
+      <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+        <View style={{flexBasis: 170, flexGrow: 1, gap: 5}}>
+          {button("Battery voltage", () => read("Battery voltage", commands.battery()), !ready || busy)}
+          {readback("Battery voltage")}
+        </View>
+        <View style={{flexBasis: 170, flexGrow: 1, gap: 5}}>
+          {button("Battery state", () => read("Battery state", commands.batteryState()), !ready || busy)}
+          {readback("Battery state")}
+        </View>
+        <View style={{flexBasis: 170, flexGrow: 1, gap: 5}}>
+          {button("Wake", () => read("Wake acknowledgement", commands.wake()), !ready || busy)}
+          {readback("Wake acknowledgement")}
+        </View>
       </View>
       <Text>
         Wake on this link is an explicit request. A sleeping or powered-off
         droid may require reconnecting or its physical controls.
       </Text>
       {button(
-        "Request droid sleep",
+        "Sleep",
         () => setConfirmSleep(true),
         !ready || busy,
       )}
@@ -146,7 +145,7 @@ export function DroidReadbacks({
             session. Nothing resumes after reconnect.
           </Text>
           {button(
-            "Stop current sources and sleep droid",
+            "Confirm sleep",
             () => {
               setBusy(true);
               void onSleep()
@@ -165,24 +164,12 @@ export function DroidReadbacks({
             },
             !ready || busy,
           )}
-          {button("Keep droid awake", () => setConfirmSleep(false))}
+          {button("Stay awake", () => setConfirmSleep(false))}
         </View>
       )}
       {(busy || !!message) && <Text accessibilityLiveRegion="polite">
         {busy ? "Waiting for droid response…" : message}
       </Text>}
-      {Object.values(readings).map((reading) => (
-        <View key={reading.label}>
-          <Text style={s.title}>{reading.label}</Text>
-          <Text selectable>{reading.hex}</Text>
-          <Text>
-            {new Date(reading.at).toLocaleString()} ·{" "}
-            {ready && reading.epoch === epoch && reading.connectionEpoch === snapshot.connectionEpoch
-              ? "timestamped snapshot"
-              : "STALE · earlier connection/session"}
-          </Text>
-        </View>
-      ))}
       <Text>
         Rename, deep sleep, pending-update queries and firmware installation
         are unavailable here.

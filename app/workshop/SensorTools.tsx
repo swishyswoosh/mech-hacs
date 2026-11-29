@@ -1,3 +1,4 @@
+import {depotActionLabel} from "./actionLabels.ts";
 import {DepotDetails} from "./CompactLayout.tsx";
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
@@ -97,11 +98,11 @@ export function useSensorTools({
       key={title}
       accessibilityRole="button"
       disabled={disabled}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, selected: / selected$/.test(title) }}
       onPress={run}
-      style={[s.button, disabled && { opacity: 0.55 }]}
+      style={[s.button, / selected$/.test(title) && {borderWidth: 1, borderColor: colors.primary}, disabled && { opacity: 0.55 }]}
     >
-      <Text style={{ color: colors.text }}>{title}</Text>
+      <Text style={{ color: colors.text }}>{depotActionLabel(title)}</Text>
     </Pressable>
   );
   const prepareExport = () => {

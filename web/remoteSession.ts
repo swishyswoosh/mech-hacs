@@ -58,6 +58,12 @@ class RemoteRequestError extends Error {
   }
 }
 const unavailable = () => new Error("This capability is unavailable in remote control mode.");
+const animationSourceStops: Record<number, string> = {
+  41: 'head-tracking.stop',
+  10: 'idle-animations.stop',
+  47: 'interaction.stop',
+  45: 'trophy.stop',
+};
 /** The service owns the transport and effect admission. Failed client releases
  * remain blocked until an explicit STOP succeeds. */
 export class RemoteSession implements ControllerSession {
@@ -944,6 +950,13 @@ export class RemoteSession implements ControllerSession {
       action = "animation.play";
       parameters = { animation_id: item.id };
       if (item.effects.includes("motion")) motionAction = "animation";
+    } else if (
+      this.localProtocol && command.did === 23 &&
+      data.length === 1 && data[0] === 0 &&
+      Object.hasOwn(animationSourceStops, command.cid)
+    ) {
+      action = animationSourceStops[command.cid];
+      parameters = {};
     } else if (this.localProtocol && command.did === 22 && command.cid === 7 && data.length === 4) {
       action = 'heading'; parameters = {speed:data[0],heading:data[1]*256+data[2],flags:data[3]};
     } else if (this.localProtocol && command.did === 23 && command.cid === 13 && data.length === 1 && data[0] === 0) {

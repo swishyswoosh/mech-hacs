@@ -243,13 +243,13 @@ export function ExternalSteering(props: Props) {
         Release the shoulder once after activation, then hold it to drive.
         Unmapped controllers are rejected in Chrome.
       </Text>
-      {button("Activate gamepad for this session", () => activate("gamepad"))}
+      {button("Activate gamepad", () => activate("gamepad"))}
       <Text>
         Phone tilt: activation captures neutral orientation; ±30° deflection
         maps to the same normalized arcade mixer and speed cap. Hold the deadman
         below while tilting. Phone motion is not droid telemetry.
       </Text>
-      {button("Request phone motion and activate tilt", () => activate("tilt"))}
+      {button("Activate tilt", () => activate("tilt"))}
       {session.mode === "tilt" && (
         <Pressable
           accessibilityRole="button"
@@ -260,7 +260,7 @@ export function ExternalSteering(props: Props) {
           style={s.deadman}
         >
           <Text style={{ color: colors.text }}>
-            Hold phone tilt deadman to drive
+            Hold drive
           </Text>
         </Pressable>
       )}
@@ -269,7 +269,7 @@ export function ExternalSteering(props: Props) {
         onPress={() => revoke("External input deactivated.")}
         style={s.button}
       >
-        <Text style={{ color: colors.text }}>Deactivate external input</Text>
+        <Text style={{ color: colors.text }}>Deactivate</Text>
       </Pressable>
       <Text accessibilityLiveRegion="polite">
         {busy ? "Checking input capability / permission…" : status}

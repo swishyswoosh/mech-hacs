@@ -2,6 +2,7 @@ import {useAppActive} from "../platform/useAppActive.ts";
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
 import { inputTheme } from "../theme/appearance.ts";
+import { SoundVolume } from "../components/SoundVolume.tsx";
 import { HudPage } from "../components/HudPage.tsx";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -663,6 +664,7 @@ export function Library({
           )}
         </HudPanel>
       </View>
+      {kind === "sounds" && <SoundVolume session={session} ready={ready} execute={execute} notify={notify}/>}
     </HudPage>
   );
 }

@@ -2,6 +2,7 @@ import {ProtocolStepEditor} from './ProtocolStepEditor.tsx';
 import {PanicPreset} from './PanicPreset.tsx';
 import {knownLights,lightRevision} from '../../core/lightEffects.ts';
 import {DemoProtocolRunner} from '../session/DemoPlayback.ts';
+import {PatrolRunner} from '../session/PatrolRunner.ts';
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
 import { inputTheme } from "../theme/appearance.ts";
@@ -190,8 +191,23 @@ export function AutomationPanels({
   const callbacks = useRef({ onRunning, onMessage });
   callbacks.current = { onRunning, onMessage };
   const [runner] = useState(
-    () =>
-      snapshot.demo ? new DemoProtocolRunner(port,setRun) : new AutomationRunner(
+    () => {
+      const changed = (state:RunSnapshot) => {
+        setRun(state);
+        callbacks.current.onRunning(
+          ["preparing", "running"].includes(state.status)
+            ? `${state.name} · ${state.step || state.status}`
+            : "",
+          runOwner.current,
+        );
+        if (state.error || state.status === "completed")
+          callbacks.current.onMessage(
+            state.error ? `Run ${state.status}: ${state.error}` : `Run ${state.status}.`,
+          );
+      };
+      const create = (publish:(state:RunSnapshot)=>void) => snapshot.demo
+        ? new DemoProtocolRunner(port,publish)
+        : new AutomationRunner(
         {
           get parked() { return port.parked; },
           lightState: () => knownLights(port, currentSnapshot.current.connectionEpoch),
@@ -217,22 +233,10 @@ export function AutomationPanels({
             : undefined,
           sensorState: () => sensorSnapshot.current,
         },
-        (state) => {
-          setRun(state);
-          callbacks.current.onRunning(
-            ["preparing", "running"].includes(state.status)
-              ? `${state.name} · ${state.step || state.status}`
-              : "",
-            runOwner.current,
-          );
-          if (state.error || state.status === "completed")
-            callbacks.current.onMessage(
-              state.error
-                ? `Run ${state.status}: ${state.error}`
-                : `Run ${state.status}.`,
-            );
-        },
-      ),
+        publish,
+      );
+      return kind==='patrol' ? new PatrolRunner(create,()=>port.stop(),changed) : create(changed);
+    },
   );
   useEffect(
     () =>

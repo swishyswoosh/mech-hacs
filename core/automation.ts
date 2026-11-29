@@ -2,7 +2,7 @@ import {lightEffectValues,selectedLightCommand,validateLightEffect} from './ligh
 import type {LightEffectSettings} from './lightEffects.ts';
 import { commands } from './commands.ts';
 import {blockedInPark} from './park.ts';
-import { commandClaim } from './ownership.ts';
+import { commandClaim, ResourceArbiter } from './ownership.ts';
 import type { Resource } from './ownership.ts';
 import { stopPlan, CommandExpiredError } from './gates.ts';
 import type {CommandAccess} from './gates.ts';
@@ -381,6 +381,7 @@ export class AutomationRunner {
       drive: !this.port.parked && timeline.some(s=>s.action.type==='drive'||s.action.type==='forward')
     });
     this.sourceLease = sourceLease;
+    const resources = new ResourceArbiter();
     try {
       if (this.port.subscribeEvents) {
         const unsubscribe = this.port.subscribeEvents(event => {
@@ -413,6 +414,7 @@ export class AutomationRunner {
       }
       await this.port.replaceSources();
       if (!valid()) return;
+      resources.clear();
       if (!(await sourceLease.acquire()) || !valid()) return;
       preflightSensorWaits(timeline, this.port);
       this.port.armMotion();
@@ -470,9 +472,12 @@ export class AutomationRunner {
           step: `${event.step.id} · ${event.step.action.type}${event.start ? '' : ' finished'}`
         });
         if (event.start && event.step.action.type === 'animation') {
-          await this.port.replaceSources();
-          if (!valid() || !sourceLease.pulse()) return;
-          checkDeadline();
+          if (list.some(command => resources.conflicts(command))) {
+            await this.port.replaceSources();
+            if (!valid() || !sourceLease.pulse()) return;
+            resources.clear();
+            checkDeadline();
+          }
           this.port.armMotion();
         }
         if(event.start && action.type==='light-effect')effects.add(action);
@@ -493,6 +498,7 @@ export class AutomationRunner {
             checkDeadline();
             throw error;
           }
+          resources.accept(command);
           lightRevision=this.port.lightRevision?.();
           if (!valid() || !sourceLease.pulse()) return;
         }

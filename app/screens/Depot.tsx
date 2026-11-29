@@ -1,3 +1,4 @@
+import {depotActionLabel} from "../workshop/actionLabels.ts";
 import {BatteryProfilingPanel} from "../workshop/BatteryProfilingPanel.tsx";
 import {FirmwareControls} from "../workshop/FirmwareControls.tsx";
 import {readOptionalPreference} from '../library/optionalPreference.ts';
@@ -218,7 +219,7 @@ export function Depot({
                 color: section === name ? colors.primary : colors.textMuted,
               }}
             >
-              {name}
+              {depotActionLabel(name)}
             </HudText>
           </Pressable>
         ))}

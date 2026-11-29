@@ -1,3 +1,4 @@
+import {depotActionLabel} from "./actionLabels.ts";
 import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
 import { inputTheme } from "../theme/appearance.ts";
@@ -34,8 +35,10 @@ function Entry({
   label,
   value,
   set,
+  shortLabel,
 }: {
   label: string;
+  shortLabel?: string;
   value: string;
   set: (v: string) => void;
 }) {
@@ -45,11 +48,11 @@ function Entry({
 
   const id = `extra-${label.replace(/\W/g, "")}`;
   return (
-    <View style={s.field}>
+    <View style={[s.field, shortLabel ? {flexBasis: "auto", flexGrow: 0, minWidth: 0} : undefined]}>
       {Platform.OS === "web" ? (
-        React.createElement("label", { htmlFor: id, style: {fontSize: 12} }, label)
+        React.createElement("label", { htmlFor: id, style: {fontSize: 12} }, shortLabel ?? label)
       ) : (
-        <Text>{label}</Text>
+        <Text>{shortLabel ?? label}</Text>
       )}
       <TextInput
         cursorColor={inputPalette.caret}
@@ -87,7 +90,7 @@ function Action({
       onPress={run}
       style={[s.button, disabled && { opacity: 0.55 }]}
     >
-      <Text style={{ color: colors.text, fontSize: 13 }}>{text}</Text>
+      <Text style={{ color: colors.text, fontSize: 13 }}>{depotActionLabel(text)}</Text>
     </Pressable>
   );
 }
@@ -224,14 +227,7 @@ export function FineExtras({
       {!!(presetRead.error || savedPresetName.error) && <Text accessibilityRole="alert">{presetRead.error || savedPresetName.error}</Text>}
       {page === "Dome & Stance" && (
         <>
-          <Text style={s.heading}>
-            Articulation feedback and advanced stance
-          </Text>
-          <View style={s.row}>
-          <Text style={s.readback}>
-            Streamed dome: {snapshot.sensors?.values.headAngle ?? "—"} raw wire
-            angle. Queried dome: {headReading}
-          </Text>
+          <View style={{gap: 5}}>
           <Action
             title="Query dome position"
             disabled={!ready}
@@ -243,9 +239,12 @@ export function FineExtras({
               )
             }
           />
+          <Text style={{fontSize: 13}}>
+            Streamed dome: {snapshot.sensors?.values.headAngle ?? "—"} raw wire
+            angle. Queried dome: {headReading}
+          </Text>
           </View>
-          <View style={s.row}>
-          <Text style={s.readback}>Queried shoulder cam: {legReading}</Text>
+          <View style={{gap: 5}}>
           <Action
             title="Query shoulder cam position"
             disabled={!ready}
@@ -257,6 +256,7 @@ export function FineExtras({
               )
             }
           />
+          <Text style={{fontSize: 13}}>Queried shoulder cam: {legReading}</Text>
           </View>
           <Text>
             Query values are timestamped snapshots; refresh explicitly.{" "}
@@ -302,7 +302,6 @@ export function FineExtras({
       )}
       {page === "Lights" && (
         <>
-          <Text style={s.heading}>Individual LED channels</Text>
           <View style={s.row}>
           {Platform.OS === "web" &&
             [0, 3].map((offset) => (
@@ -336,26 +335,28 @@ export function FineExtras({
               </View>
             ))}
           </View>
-          <View style={s.grid}>
-          {channelNames.map((label, i) => (
-            <View key={label} style={s.channel}>
-              <Action
-                text={selected[i] ? "Included" : "Excluded"}
-                title={`${selected[i] ? "Selected" : "Excluded"}: ${label} (mask ${2 ** i})`}
-                run={() =>
-                  setSelected(selected.map((v, j) => (i === j ? !v : v)))
-                }
-              />
-              <Entry
-                label={`${label} byte`}
-                value={values[i]}
-                set={(v) =>
-                  setValues(values.map((old, j) => (i === j ? v : old)))
-                }
-              />
+          {[[0, 1, 2], [3, 4, 5], [6, 7]].map((indices, group) => (
+            <View key={group} style={{gap: 6}}>
+              {group < 2 && <Text>{group === 0 ? "Front dome" : "Rear dome"}</Text>}
+              <View style={{flexDirection: "row", gap: 8, alignItems: "flex-start"}}>
+                {indices.map((i, channel) => (
+                  <View key={i} style={{flex: 1, minWidth: 0, gap: 4}}>
+                    <Entry
+                      label={`${channelNames[i]} byte`}
+                      shortLabel={group < 2 ? ["R", "G", "B"][channel] : channelNames[i]}
+                      value={values[i]}
+                      set={(v) => setValues(values.map((old, j) => i === j ? v : old))}
+                    />
+                    <Action
+                      text={selected[i] ? "Included" : "Excluded"}
+                      title={`${selected[i] ? "Selected" : "Excluded"}: ${channelNames[i]} (mask ${2 ** i})`}
+                      run={() => setSelected(selected.map((v, j) => i === j ? !v : v))}
+                    />
+                  </View>
+                ))}
+              </View>
             </View>
           ))}
-          </View>
           <Action
             title="Apply selected LED channels"
             disabled={!ready}
@@ -433,7 +434,6 @@ export function FineExtras({
       )}
       {page === "Drive" && (
         <>
-          <Text style={s.heading}>Advanced bounded drive controls</Text>
           <Text>
             {Platform.OS === "android"
               ? executeNativePulse
@@ -563,7 +563,6 @@ const make_s = (colors: Palette) => {
   },
   row: {flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center"},
   grid: {flexDirection: "row", flexWrap: "wrap", gap: 8},
-  channel: {flexDirection: "row", alignItems: "center", gap: 8, flexBasis: 230, flexGrow: 1},
   readback: {flexBasis: 260, flexGrow: 1},
   field: { gap: 4, flexBasis: 150, flexGrow: 1, minWidth: 120 },
   input: {

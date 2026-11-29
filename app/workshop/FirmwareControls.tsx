@@ -1,3 +1,4 @@
+import {depotActionLabel} from "./actionLabels.ts";
 import React, {useEffect, useState} from 'react';
 import {View} from 'react-native';
 import {HudPanel} from '../components/Hud.tsx';
@@ -90,27 +91,17 @@ export function FirmwareControls({
         <HudText kind="heading" style={{fontSize: 17}}>
           Mode readbacks
         </HudText>
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6}}>
-          <CompactButton
-            label="Read play mode"
-            disabled={!ready || busy}
-            onPress={() => void readPlayMode()}
-          />
-          {reads.map(([label, build]) => (
-            <CompactButton
-              key={label}
-              label={`Read ${label.toLowerCase()}`}
-              disabled={!ready || busy}
-              onPress={() => void request(label, build(), true)}
-            />
-          ))}
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+          {(['Play mode', ...reads.map(([label]) => label)]).map(label => {
+            const value = values[label];
+            return <View key={label} style={{flexBasis: 150, flexGrow: 1, gap: 5}}>
+              <CompactButton label={`Read ${label.toLowerCase()}`} text={depotActionLabel(`Read ${label.toLowerCase()}`)}
+                disabled={!ready || busy}
+                onPress={() => label === 'Play mode' ? void readPlayMode() : void request(label, reads.find(([name]) => name === label)![1](), true)}/>
+              <HudText style={{fontSize: 13}}>{value ? `${value.text}${!ready || value.epoch !== connectionEpoch ? ' · stale' : ''}` : '—'}</HudText>
+            </View>;
+          })}
         </View>
-        {Object.entries(values).map(([label, value]) => (
-          <HudText key={label} style={{fontSize: 13}}>
-            {label} · {value.text}
-            {!ready || value.epoch !== connectionEpoch ? ' · stale' : ''}
-          </HudText>
-        ))}
       </HudPanel>
       <HudPanel style={{padding: 10, gap: 8}}>
         <HudText kind="heading" style={{fontSize: 17}}>
@@ -121,7 +112,7 @@ export function FirmwareControls({
             key={label}
             style={{flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6}}
           >
-            <HudText style={{fontSize: 13, flex: 1, minWidth: 145}}>{label}</HudText>
+            <HudText style={{fontSize: 13, flex: 1, minWidth: 145}}>{depotActionLabel(label)}</HudText>
             <View style={{flexDirection: 'row', gap: 6}}>
               <CompactButton
                 label={`Enable ${label.toLowerCase()} events`}

@@ -4,8 +4,12 @@ import { HudPanel } from "../components/Hud.tsx";
 import { HudText } from "../theme/Theme.tsx";
 export const unavailableFeatures = [
   [
-    "UNAVAILABLE: Firmware installation and deep sleep",
-    "Firmware installation remains unvalidated. Deep sleep uses the same guarded leg retraction as normal sleep and has not been physically tested.",
+    "UNAVAILABLE: Firmware installation",
+    "Firmware installation remains unvalidated.",
+  ],
+  [
+    "UNAVAILABLE: Deep sleep",
+    "Deep sleep uses the same guarded leg retraction as normal sleep and has not been physically tested.",
   ],
 
 ] as const;

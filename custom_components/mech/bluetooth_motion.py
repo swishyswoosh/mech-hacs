@@ -28,6 +28,12 @@ def command_for(action, parameters):
             return prepare(cue, values).command
         if cue in ('audio.stop', 'animation.stop', 'stance.stop') and not values:
             return {'audio.stop': (26, 10, b''), 'animation.stop': (23, 43, b''), 'stance.stop': (23, 13, b'\x00')}[cue]
+        disabled_sources = {
+            'head-tracking.stop': 41, 'idle-animations.stop': 10,
+            'interaction.stop': 47, 'trophy.stop': 45,
+        }
+        if isinstance(cue, str) and cue in disabled_sources and not values:
+            return 23, disabled_sources[cue], b'\x00'
         if cue == 'heading' and set(values) == {'speed', 'heading', 'flags'}:
             speed, heading, flags = values['speed'], values['heading'], values['flags']
             if type(speed) is not int or not 0 <= speed <= 255 or type(heading) is not int or not 0 <= heading <= 359 or flags != 0 or type(flags) is not int:

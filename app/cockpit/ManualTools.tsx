@@ -49,14 +49,15 @@ export function ManualTools({
     <HudPanel>
       <HudText kind="heading">Accessible & external steering</HudText>
       {!s.safety.wheelsValidated && (
-        <HudButton label="Run Wheel Check in cockpit" onPress={onWheelCheck} />
+        <HudButton label="Wheel check" onPress={onWheelCheck} />
       )}
+      <HudText muted>200 ms pulses</HudText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(["Forward", "Reverse", "Turn Left", "Turn Right"] as const).map(
           (d) => (
             <PulseButton
               key={d}
-              label={`200 ms ${d}`}
+              label={d}
               disabled={!ready || !s.safety.wheelsValidated || busy}
               onPress={() => {
                 revoke.current?.();
