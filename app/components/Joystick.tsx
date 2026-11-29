@@ -216,8 +216,7 @@ export function Joystick(props: Props) {
                 strokeWidth={3}
                 strokeLinecap="round"
                 strokeDasharray={`${commandedSpeed * 128} 528`}
-                rotation={-90}
-                origin="88,88"
+                transform="rotate(-90 88 88)"
               />
             )}
             {visual.active && (

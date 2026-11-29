@@ -104,7 +104,7 @@ export function DomeDial({
         fill="none"
       />
       {/* Input feedback must not wait for the lower-rate measured-position stream. */}
-      <G rotation={target} origin="100, 100">
+      <G transform={`rotate(${target} 100 100)`}>
         <Circle cx={100} cy={100} r={70} fill={colors.panelRaised} stroke={colors.primary} strokeWidth={1.5} />
         <Circle cx={100} cy={100} r={66} fill="none" stroke={colors.line2} />
         {Array.from({length:8},(_,i)=>{
