@@ -29,8 +29,8 @@ export function LightEffectControls({value,onChange,onValidityChange,active,onSt
   };
   const button={minHeight:32,paddingVertical:4,paddingHorizontal:dense?6:10};
   return <View style={{gap:4,flexShrink:0}}>
-    <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:4}}>
-      {(['steady','pulse','flash'] as const).map(mode=><HudButton key={mode} label={mode[0].toUpperCase()+mode.slice(1)} selected={value.mode===mode}
+    <View style={{flexDirection:'column',alignItems:'stretch',gap:4}}>
+      {(['steady','pulse'] as const).map(mode=><HudButton key={mode} label={mode[0].toUpperCase()+mode.slice(1)} selected={value.mode===mode}
         style={button} disabled={disabled} onPress={()=>{
           if(mode==='steady'){const next={...value,mode};applied.current=next;setDraft(fields(next));setError('');onValidityChange(true);onChange(next);}
           else commit(draft,{...value,mode});
@@ -39,13 +39,13 @@ export function LightEffectControls({value,onChange,onValidityChange,active,onSt
         <HudButton label="Start effect" style={button} disabled={disabled||!!error} onPress={onStart}/>}
       {active&&<HudText accessibilityLiveRegion="polite" style={{fontSize:11}}>Effect active</HudText>}
     </View>
-    {value.mode!=='steady'&&<View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'flex-end',gap:6}}>
+    {value.mode!=='steady'&&<View style={{flexDirection:'column',alignItems:'stretch',gap:6}}>
       {([['period','Cycle (s)'],['low','Low (%)'],['high','High (%)']] as const).map(([key,label])=>
-        <View key={key} style={{flex:1,minWidth:65,maxWidth:120}}><Field compact id={`light-effect-${key}`} label={label}
+        <View key={key} style={{minWidth:65}}><Field compact id={`light-effect-${key}`} label={label}
           keyboardType="decimal-pad" editable={!disabled} value={draft[key]} onChangeText={text=>commit({...draft,[key]:text})}/></View>)}
       <HudButton label={value.durationMs===null?'Repeat until stopped':'Timed'} selected={value.durationMs===null} style={button}
         disabled={disabled} onPress={()=>commit(draft,{...value,durationMs:value.durationMs===null?10000:null})}/>
-      {value.durationMs!==null&&<View style={{flex:1,minWidth:85,maxWidth:120}}><Field compact id="light-effect-duration" label="Duration (s)"
+      {value.durationMs!==null&&<View style={{minWidth:85}}><Field compact id="light-effect-duration" label="Duration (s)"
         keyboardType="decimal-pad" editable={!disabled} value={draft.duration} onChangeText={text=>commit({...draft,duration:text})}/></View>}
     </View>}
     {!!error&&<HudText accessibilityRole="alert" style={{fontSize:12}}>{error}</HudText>}

@@ -94,7 +94,7 @@ export function Lights({
       JSON.stringify(effect)!==JSON.stringify(editing.effect));
   const { width, height } = useWindowDimensions();
   const [chooserSize, setChooserSize] = useState({ width: 480, height: 180 });
-  const low = width > height && height < (effect.mode==='steady'?600:700);
+  const low = width > height && height < 600;
   const draftValues = useRef(values);
   draftValues.current = values;
   const latest = useRef({ready,execute,notify});
@@ -251,7 +251,7 @@ export function Lights({
   const dome = tab === "front" || tab === "rear";
   const offset = tab === "rear" ? 3 : 0;
   const narrow = width < 600;
-  const compactNarrow = narrow && effect.mode !== 'steady';
+  const stackChooser = narrow || (!low && chooserSize.width < 440);
   const readout = tab === "front-readout" || tab === "rear-readout";
   const fixedIndex = readout ? 6 : 7;
   const channelNames = [
@@ -383,16 +383,13 @@ export function Lights({
           </View>
         ))}
       </View>
-      <LightEffectControls value={effect} onChange={changeEffect} onValidityChange={setEffectValid}
-        active={effectActive} onStart={startEffect} onStop={()=>{void replaceSelection(()=>{});}}
-        disabled={switching||!mask.some(Boolean)} dense={low||narrow}/>
       <View style={s.workbench}>
         <View
           accessibilityLabel="Built-in light presets"
           style={[
             s.presetRail,
             {
-              width: low ? 188 : compactNarrow ? 116 : narrow ? 72 : 144,
+              width: low ? 188 : narrow ? 72 : 144,
               gap: low || narrow ? 4 : 8,
               flexDirection: low ? "row" : "column",
             },
@@ -409,7 +406,7 @@ export function Lights({
               </HudText>
             )}
             <R2Figure
-              size={compactNarrow ? 40 : low || narrow ? 52 : 112}
+              size={low || narrow ? 52 : 112}
               lights={[
                 ...(previewValues??values).slice(0, 3),
                 (previewValues??values)[6],
@@ -426,8 +423,8 @@ export function Lights({
             )}
             <View
               style={{
-                flexDirection: low || compactNarrow ? "row" : "column",
-                flexWrap: low || compactNarrow ? "wrap" : "nowrap",
+                flexDirection: low ? "row" : "column",
+                flexWrap: low ? "wrap" : "nowrap",
                 gap: 4,
               }}
             >
@@ -438,8 +435,8 @@ export function Lights({
                     label={preset}
                     style={[
                       s.smallButton,
-                      { width: compactNarrow ? "45%" : low ? "48%" : "100%", paddingHorizontal: compactNarrow?1:4 },
-                      compactNarrow && {minWidth:0,minHeight:28,paddingVertical:2},
+                      { width: low ? "48%" : "100%", paddingHorizontal: narrow?1:4 },
+                      narrow && {minWidth:0,minHeight:28,paddingVertical:2},
                     ]}
                     disabled={switching}
                     onPress={() => {void replaceSelection(()=>{
@@ -684,7 +681,7 @@ export function Lights({
             <View
               style={[
                 s.chooser,
-                { flexDirection: "row", gap: low || narrow ? 8 : 32 },
+                { flexDirection: stackChooser ? "column" : "row", gap: low || stackChooser ? 8 : 32 },
               ]}
             >
               <ColorWheel
@@ -701,7 +698,7 @@ export function Lights({
                         ),
                       )
                     : narrow
-                      ? compactNarrow ? 96 : 112
+                      ? 112
                       : 220
                 }
                 onChange={color => change(colorToChannels(draftValues.current,
@@ -710,8 +707,9 @@ export function Lights({
               <View
                 style={{
                   flexDirection: "column",
-                  gap: low || compactNarrow ? 4 : narrow ? 8 : 14,
-                  flex: 1,
+                  gap: low || narrow ? 4 : 14,
+                  flex: stackChooser ? undefined : 1,
+                  width: stackChooser ? "100%" : undefined,
                   minWidth: 0,
                   maxWidth: 240,
                 }}
@@ -720,8 +718,8 @@ export function Lights({
                   <View key={`${tab}-${channel}`} style={{ minWidth: 0 }}>
                     <BrightnessSlider
                       compact
-                      dense={low}
-                      short={compactNarrow}
+                      dense={low || stackChooser}
+                      short={narrow}
                       id={`hud-light-${offset + channel}`}
                       label={["Red", "Green", "Blue"][channel]}
                       value={values[offset + channel]}
@@ -796,6 +794,14 @@ export function Lights({
             </View>
           )}
         </View>
+        <ScrollView nativeID="light-effect-rail" accessibilityLabel="Light timing effects"
+          style={{width:narrow?108:low?132:156,flexGrow:0,flexShrink:0,minHeight:0,
+            borderLeftWidth:1,borderLeftColor:colors.line}}
+          contentContainerStyle={{paddingLeft:8,gap:4}} keyboardShouldPersistTaps="handled">
+          <LightEffectControls value={effect} onChange={changeEffect} onValidityChange={setEffectValid}
+            active={effectActive} onStart={startEffect} onStop={()=>{void replaceSelection(()=>{});}}
+            disabled={switching||!mask.some(Boolean)} dense={low||narrow}/>
+        </ScrollView>
       </View>
     </View>
   );

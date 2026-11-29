@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "79e386242f86114c17c0a92f395d2993a64543c3",
+  "commit": "63d6c54d76ee93771f5ec44416c45863d4ea97bf",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -46,7 +46,7 @@
     "app/components/HudPage.tsx": "dcb5934b9b0180404ae69b74fea8ecfff025bbf702d0ba2c0e165edeeab35555",
     "app/components/Icon.tsx": "de393fcc23606de2000df06e57f3e7694ef040f41b5d2179a3b15d903a8f23c0",
     "app/components/Joystick.tsx": "ca9501503c713e3ba63760afdb296d22c8f51eca261e3cb99f6a348e71723647",
-    "app/components/LightEffectControls.tsx": "47cd9603f81d80ace9ae795aed8b4fdcc4c79c3ef70592d3b2017393da9d6a90",
+    "app/components/LightEffectControls.tsx": "f38daf921d637a38427af81235b4177a366d6e46c2bf972cc3eafac720ef96f8",
     "app/components/Overlays.tsx": "8058d6d529ea071e91ed4e57b61eb33c9d4d53680344e675132f6866f2b0fd97",
     "app/components/PopupSensors.tsx": "2cf6b002131582e3f1f2f66bfe441b77af52f09f06b4dd3035d9b67e9f3121f8",
     "app/components/PulseButton.tsx": "860198b6a82f18b2dfffbd50e4135eb04056f4d10d796502f5ddd638ee2ffd77",
@@ -106,7 +106,7 @@
     "app/screens/Home.tsx": "774bf671b7dbc0a8a76df2413763315a5acdd9ceb73063cf3f11c584dbe42f61",
     "app/screens/Launch.tsx": "fe4f5268eb7784904f080c033fd4162cb739b03fb790ceea442d5cc52bc648df",
     "app/screens/Library.tsx": "dcdf23c3f63b88461b40253e46672fea06fe3d0c6544dbbb7ba32a0cfd716b76",
-    "app/screens/Lights.tsx": "12e6c787cea3ce5d2c122a81dcf94c3e11930858089a427eec5c002eca5a72b3",
+    "app/screens/Lights.tsx": "7884ad8ed07fd68c94c3e4f8aaa779969e7580128c7cabbf6eba4564a43e5c5d",
     "app/screens/Paths.tsx": "6ae2348842a3bb907acd6c0d0dddaec01109b9c3ad194fa91f87bae808ba6a72",
     "app/screens/Settings.tsx": "7c331a9370764f5b36268d095063bda0700214ee50bfcc87f7a11644201a136b",
     "app/session/Activity.ts": "9f984ba9e60e40d2207b43f0a5562a14e5bbd74b0465ac27b6c4047ab80b6f69",
