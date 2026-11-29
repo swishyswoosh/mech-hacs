@@ -119,13 +119,11 @@ export function Home({
       >
         <View style={{ flex: 1, gap: nativeLandscape ? 4 : short ? 8 : 14 }}>
           {tile("Cockpit", "Drive · dome · soundboard", "drive", "cockpit")}
-          {tile("Lights", "Panels · color · presets", "lights", "lights")}
           {tile("Sounds", "Chirps · favorites · soundboard", "sound", "sounds")}
-          {tile("Dome", "Rotate · position", "dome", "dome")}
+          {tile("Animations", "Emote · Patrol · Movie", "animation", "animations")}
         </View>
         {!narrow && hologram}
         <View style={{ flex: 1, gap: nativeLandscape ? 4 : short ? 8 : 14 }}>
-          {tile("Animations", "Emote · Patrol · Movie", "animation", "animations")}
           {tile("Paths", "Draw & run a route", "route", "paths")}
           {tile("Protocols", "Patrol & sequences", "route", "experiences")}
         </View>

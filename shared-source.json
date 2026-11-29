@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "9112d61e96ec304d289f32b2aec97c2971a563cd",
+  "commit": "fbddd42f6e276f8af817face88bbd59c1b335068",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "c3d4f43e4a83f12be6f47850dcdbd30830d0d8dde2b17045bb37386207d54215",
@@ -103,7 +103,7 @@
     "app/screens/Depot.tsx": "c35a47e5334cff138685031b4ab42944e37a2768249686fcbe7f247a3e56d335",
     "app/screens/Dome.tsx": "570a3b16db565a5d5287ab9b7954f7ca882aac12a970303a100d66b1ec697b23",
     "app/screens/Experiences.tsx": "0ed43b9fbef1a7b794dc1c620d9f9760f7ba6ac71b9cc76af41274157a1556c5",
-    "app/screens/Home.tsx": "01440d12cdf95319ea4affe6929061e890b741637c0cbf8c4eeacb9baf4bfa4a",
+    "app/screens/Home.tsx": "391a9a25dd29705475317fd2cb07df4cde6011d6adb08b7d34119b99afef86be",
     "app/screens/Launch.tsx": "fe4f5268eb7784904f080c033fd4162cb739b03fb790ceea442d5cc52bc648df",
     "app/screens/Library.tsx": "dcdf23c3f63b88461b40253e46672fea06fe3d0c6544dbbb7ba32a0cfd716b76",
     "app/screens/Lights.tsx": "12e6c787cea3ce5d2c122a81dcf94c3e11930858089a427eec5c002eca5a72b3",
