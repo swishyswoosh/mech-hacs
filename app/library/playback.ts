@@ -7,6 +7,8 @@ export type PlaybackState = {
   requestedAt: number;
   ackAt?: number;
   status:
+    | "playing"
+    | "completed"
     | "requested"
     | "acknowledged"
     | "stop-acknowledged"
@@ -20,6 +22,12 @@ export class LibraryPlayback {
   private requestId = 0;
   private pending: Array<{ key: string; id: number }> = [];
   accept(event: TelemetryEvent): boolean {
+    if(event.type==='local-animation'){
+      const item=libraryItems.find(item=>item.kind==='animation'&&item.id===event.animationId);
+      this.state={kind:'animation',id:event.animationId,name:item?.name??'Animation',requestedAt:event.at,status:event.phase,...(event.error?{error:event.error}:{})};
+      return true;
+    }
+    if(this.state?.status==='playing')return false;
     if (event.type !== "command") return false;
     const stop =
       (event.did === 0x17 &&

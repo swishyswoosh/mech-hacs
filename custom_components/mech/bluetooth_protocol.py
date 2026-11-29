@@ -625,6 +625,27 @@ class DroidBluetoothSession:
         task.add_done_callback(finished)
         return await asyncio.shield(task)
 
+    async def prepare_animation(self, lights):
+        import struct
+        import math
+        self._ready()
+        generation = self._generation
+        self.telemetry.interrupt()
+        async with self._operations:
+            self._check(generation)
+            self._ready()
+            if lights and not self._firmware_verified:
+                packet = await self._exchange((17, 0, b''), generation)
+                if packet['data'] != bytes([0, 7, 0, 0, 0, 101]):
+                    raise ValueError('Animation lights require Nordic 7.0.101 firmware')
+                self._firmware_verified = True
+            packet = await self._exchange((23, 20, b''), generation)
+            degrees, = struct.unpack('>f', packet['data'])
+            if not math.isfinite(degrees) or not -160 <= degrees <= 180:
+                raise ValueError('Invalid dome position')
+            self._check(generation)
+            return {'degrees': degrees}
+
     async def execute(self, action, parameters, preferences=None):
         return await self.execute_prepared(prepare(action, parameters, preferences))
 

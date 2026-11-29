@@ -284,6 +284,19 @@ class PanelService:
                             item.update(available=True)
                             item.pop("reason", None)
                     return result
+            if suffix == "animation/prepare" and method == "POST":
+                if not isinstance(body, dict) or set(body) != {"client_id", "lights"} or type(body['lights']) is not bool:
+                    raise ValueError("Invalid animation preparation")
+                client_id = body['client_id']
+                if not isinstance(client_id, str) or not 1 <= len(client_id) <= 128:
+                    raise ValueError("Invalid controller client")
+                lease = (user, droid, client_id)
+                if self.leases.get(lease, 0) <= self.clock() or droid in self.stopping or droid in self.failed:
+                    raise ValueError("Visible controller lease required")
+                native = getattr(client, 'session', None)
+                if not hasattr(native, 'prepare_animation'):
+                    raise ValueError("Local animation playback unavailable")
+                return await native.prepare_animation(body['lights'])
             if suffix in {"lights/open", "lights/frame"} and method == "POST":
                 expected = ({"client_id"},) if suffix == "lights/open" else (
                     {"client_id", "rgb", "token"}, {"client_id", "mask", "values", "token"})

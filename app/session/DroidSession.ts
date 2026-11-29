@@ -1,3 +1,4 @@
+import {parkedAnimationId, playParkedAnimation} from "./parkAnimation.ts";
 import {compileNordicInlineLedRecipe} from "../../core/ramRecipe.ts";
 import type {NordicInlineLedRecipe} from "../../core/ramRecipe.ts";
 import { sounds } from "../../core/catalogs.ts";
@@ -204,7 +205,17 @@ export class DroidSession extends SessionOperations implements AppPort {
   assertManualSource(command: Command) {
     this.activity.assertManual(command);
   }
-  async executeManual(command: Command, access?: CommandAccess) {
+  async executeManual(command: Command, access?: CommandAccess): Promise<unknown> {
+    const animationId=parkedAnimationId(this.parked,command);
+    if(animationId!==undefined){
+      const controller=this.controller!,intent=this.sensorIntent;
+      return playParkedAnimation(this,animationId,{
+        readDome:async()=>{const packet=await this.execute(commands.getHead());return new DataView(packet.data.buffer,packet.data.byteOffset,packet.data.byteLength).getFloat32(0,false);},
+        prepareLights:async()=>{await controller.verifyDeviceRamFirmware();this.checkIntent(intent);await this.hooks.configureDeviceRamStop?.();this.checkIntent(intent);},
+        startLights:async recipe=>{await controller.startDeviceLightRecipe(recipe);},
+        finishLights:()=>controller.cancelDeviceLightRecipe(),
+      },event=>this.telemetry.emit(event));
+    }
     this.assertManualSource(command);
     return this.execute(command, { replace: !!commandClaim(command), ...access });
   }

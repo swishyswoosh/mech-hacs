@@ -5,7 +5,7 @@ import secrets
 import struct
 import time
 
-from .bluetooth_catalog import DATA, prepare
+from .bluetooth_catalog import DATA, prepare, compile_recipe
 
 WATCHDOG = .250
 MAX_RUN = 60.0
@@ -22,6 +22,8 @@ def command_for(action, parameters):
             return command_for(cue, values)
         if cue == 'animation.play':
             return command_for('animation', values)
+        if cue == 'lights.sequence' and set(values) == {'recipe'}:
+            return compile_recipe(values['recipe'])[0]
         if cue in ('sound.play', 'lights.apply'):
             return prepare(cue, values).command
         if cue in ('audio.stop', 'animation.stop', 'stance.stop') and not values:
@@ -145,6 +147,8 @@ class MotionLease:
     async def command(self, owner, lease_id, token, action, parameters):
         wire = command_for(action, parameters)
         self.session.check_park(wire)
+        if wire and wire[:2] in ((23, 26), (23, 40)) and not self.session._firmware_verified:
+            raise ValueError('Animation lights require firmware preparation')
         if wire and wire[0] == 22 and any(wire[2]) and self.session._drive_stop_unconfirmed:
             raise RuntimeError('Wheel stop is unconfirmed. Retry STOP before driving.')
         self._owns(owner, lease_id)
@@ -183,6 +187,8 @@ class MotionLease:
                     self.session._check(generation)
                     if self.clock() >= self.deadline:
                         raise TimeoutError('Motion expired waiting for GATT admission')
+                    if wire[:2] == (23, 26):
+                        self.session._ram_touched = True
                     packet = await self.session._exchange(wire, generation)
             # Issue freshness for the next request without extending this command's watchdog.
             return {'state': 'dispatched', 'confirmation': 'ack', **self.challenge(owner, lease_id),

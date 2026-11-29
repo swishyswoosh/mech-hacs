@@ -2,6 +2,7 @@ import {decodeNotification,notificationText} from './notifications.ts';
 import type {DroidNotification} from './notifications.ts';
 /** Transport-owned events are delivered synchronously, before React can batch display updates. */
 export type TelemetryPayload=
+ | {type:'local-animation';animationId:number;phase:'playing'|'completed'|'interrupted'|'failed';error?:string}
  | {type:'packet';wireLog:string}
  | {type:'sample';values:Record<string,number>;intervalMs:number;schemaEpoch:number}
  | {type:'notification';notification:DroidNotification}

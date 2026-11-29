@@ -34,7 +34,7 @@ export abstract class SessionState {
   abstract executeManual(
     command: Command,
     access?: CommandAccess,
-  ): Promise<import("../../core/index.ts").Packet>;
+  ): Promise<unknown>;
   abstract releaseDrive(): Promise<void>;
   abstract stop(preserveConnection?: boolean): Promise<void>;
   abstract cancelLocalSources(): void;

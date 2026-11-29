@@ -157,7 +157,11 @@ export function Library({
     ),
   ];
   const play = async (item?: LibraryItem, stop?: "animation" | "audio") => {
-    if (!ready || busy) return;
+    if (!ready || (busy&&!stop)) return;
+    if(stop&&session.parked&&busy){
+      try{await session.stop(true);}catch(error){notify(String(error));}
+      return;
+    }
     if (item?.lightEffect === "rainbow") {
       if (rainbowRunning) return;
       playback.interrupt();
@@ -603,7 +607,7 @@ export function Library({
             {kind === "animations" && (
               <HudButton
                 label="Stop animation"
-                disabled={!ready || busy}
+                disabled={!ready}
                 style={[
                   s.smallButton,
                   nativeLandscape && {
@@ -619,7 +623,7 @@ export function Library({
             )}
             <HudButton
               label="Stop all audio"
-              disabled={!ready || busy}
+              disabled={!ready}
               style={[
                 s.smallButton,
                 nativeLandscape && {
@@ -638,7 +642,9 @@ export function Library({
             <View accessibilityLiveRegion="polite" style={{ gap: 3 }}>
               <HudText style={{ fontSize: 12 }}>
                 {state.name} ·{" "}
-                {state.status === "requested"
+                {state.status === "playing" ? "Playing in Park"
+                  : state.status === "completed" ? "Playback finished"
+                  : state.status === "requested"
                   ? "Awaiting acknowledgement"
                   : state.status === "acknowledged"
                     ? "Command acknowledged · completion unknown"
