@@ -37,6 +37,7 @@ export function DomeAnimationControls({ session, kind, ready, onRunning }: {
     };
   }, [session, runner]);
   const playing = run?.status === 'preparing' || run?.status === 'running';
+  const buttonStyle = { minHeight: 32, paddingVertical: 4, paddingHorizontal: 8 };
   const fields: Array<[keyof DomeDraft, string]> = kind === 'angle' ? [['angle', 'Dome angle (°)']] : [
     ['from', 'First angle (°)'], ['to', 'Second angle (°)'],
     ['eachWay', 'Time each way (s)'], ['duration', 'Duration (s)'],
@@ -62,14 +63,14 @@ export function DomeAnimationControls({ session, kind, ready, onRunning }: {
   };
   return <View style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {fields.map(([key, label]) => <View key={key} style={{ flexBasis: 140, flexGrow: 1 }}>
+      {fields.map(([key, label]) => <View key={key} style={{ flexBasis: 100, flexGrow: 1 }}>
         <Field compact label={label} value={draft[key]} onChange={value => setDraft(current => ({ ...current, [key]: value }))}/>
       </View>)}
     </View>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <HudButton label={kind === 'angle' ? 'Play Dome angle' : 'Play Dome sweep'} disabled={!ready || playing} onPress={play}/>
-      <HudButton label="Stop dome" disabled={!ready || !playing} onPress={() => void runner.cancel().catch(error => setMessage(String(error)))}/>
-      <HudButton label="Save dome settings" disabled={saving || !!saved.error} onPress={() => void save()}/>
+      <HudButton label={kind === 'angle' ? 'Play Dome angle' : 'Play Dome sweep'} style={buttonStyle} disabled={!ready || playing} onPress={play}/>
+      <HudButton label="Stop dome" style={buttonStyle} disabled={!ready || !playing} onPress={() => void runner.cancel().catch(error => setMessage(String(error)))}/>
+      <HudButton label="Save dome settings" style={buttonStyle} disabled={saving || !!saved.error} onPress={() => void save()}/>
     </View>
     {!!message && <HudText accessibilityLiveRegion="polite">{message}</HudText>}
     {run?.error && <HudText accessibilityRole="alert">{run.error}</HudText>}

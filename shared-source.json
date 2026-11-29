@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "923f3a4255805a5aa68e71d24b532c6acbb0baf3",
+  "commit": "ae4800239813efc7e8046b1c64414c4bba9ff100",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -58,7 +58,7 @@
     "app/components/cockpitSensors.ts": "44e61493c9f8c473810c7c04a80a33d0796e7d31c9af8490b2b229217dba688d",
     "app/components/materialSymbolPaths.ts": "c14507fa6df38cb8dfb01787a45eeb8fa0b54612a0ffc20103b1a2ef4c572011",
     "app/home/DroidName.tsx": "22b7321f0cd88d1779dbcbb1b18ccce6ccd22484a9336e7e7951c608ebd5e8ce",
-    "app/library/DomeAnimationControls.tsx": "efa061228ebad9a602b44b18bf3c591edbe510ffcf3329c2e794cbb0b968ed73",
+    "app/library/DomeAnimationControls.tsx": "08e3ecc6cc7f51a7e4d6728f912ec43b35a949145aa80ab6f615a01ef9c4d608",
     "app/library/DomePlayback.ts": "dc677624479012f99a082aa829a35160f786a952d569124c8bfcabf0e794fb84",
     "app/library/Fields.tsx": "12750bbcd3b42581ac4b31d79996bebb23fea36a9f8d72bafc73f146c4805df9",
     "app/library/InputMapping.tsx": "784a0ee7aa434fd1ae060f8783132f8945c0bf704ffea64476cfec7a3fb216b9",
@@ -245,7 +245,7 @@
     "licenses/android/yoga-LICENSE.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
     "licenses/artwork-MIT.txt": "7a7bd2549956a942b7f879a4f499b5898f06927fbd48692f68648a80ab1b4245",
     "licenses/material-symbols-LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
-    "service/catalogs.ts": "ce47611fedf5b16883ff5f4740eac4a2194cfd3adb0effc20c571cac32d591cc",
+    "service/catalogs.ts": "9933e0efa435d318152cea04f2b8c3b26fa7f96778bf826640ceb3c238736543",
     "web/RemoteApp.tsx": "df518ef7dccbe30416fa8518226db87429ce29476918a4bd4341d42f6b191adc",
     "web/batteryStorage.ts": "35eccfdc7f8a5f9fe0b5bbfc95fc1cb819e40073206e802dbdc5ace02d9ec7e4",
     "web/homeAssistantTransport.ts": "c191ce5bb0b40784f8f4ba38dbbc950bdcb152a07b8d66e39cb291dc2a8f3977",

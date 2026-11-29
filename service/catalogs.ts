@@ -23,7 +23,9 @@ export function deviceLightProtocol(preferences:PreferenceStore){
 }
 
 export function catalog(kind:string,preferences:PreferenceStore):{items:CatalogItem[]} {
-  if(kind==='sounds'||kind==='animations')return{items:libraryItems.filter(item=>!item.lightEffect&&item.kind===(kind==='sounds'?'sound':'animation')).map(item=>({
+  if(kind==='sounds'||kind==='animations')return{items:libraryItems.filter(item=>
+    !item.lightEffect && !item.lightPreset && !item.dome &&
+    item.kind===(kind==='sounds'?'sound':'animation')).map(item=>({
     id:item.key,name:item.name,group:item.category,firmware_id:item.id,...(item.sector===undefined?{}:{sector:item.sector}),
     available:item.kind==='sound',effects:item.kind==='sound'?['audio']:['audio','lights','motion'],
     required_resources:item.kind==='sound'?['audio']:['audio','lights','drive','dome','stance','behavior'],
