@@ -48,6 +48,10 @@ export const DEFAULT_SOUNDBOARD = [
   "animation:13",
 ];
 export const HUD_PREFERENCE_KEY = "cockpitPreferences";
+const cockpitItem = (key: string) => {
+  const item = libraryItem(key);
+  return !!item && !item.lightEffect && !item.lightPreset && !item.dome;
+};
 const keys = [
   "KeyW",
   "KeyS",
@@ -105,7 +109,7 @@ export function validateHudPreferences(value: HudPreferences): HudPreferences {
     throw new Error("Choose gear 1, 2 or 3.");
   if (
     value.soundboard.length !== 9 ||
-    value.soundboard.some((key) => key !== null && (!libraryItem(key) || !!libraryItem(key)?.lightEffect))
+    value.soundboard.some(key => key !== null && !cockpitItem(key))
   )
     throw new Error("Choose nine known library slots.");
   if (
@@ -202,7 +206,7 @@ export function pinSoundboard(
     !Number.isInteger(slot) ||
     slot < 0 ||
     slot > 8 ||
-    (key !== null && (!libraryItem(key) || !!libraryItem(key)?.lightEffect))
+    (key !== null && !cockpitItem(key))
   )
     throw new Error("Choose a valid soundboard slot and catalog item.");
   return {

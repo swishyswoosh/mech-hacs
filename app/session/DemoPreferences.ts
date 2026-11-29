@@ -5,7 +5,7 @@ import {readLightPresets, LIGHT_PRESETS_KEY} from '../library/lightPresets.ts';
 const key = 'demoEdits.v1';
 const retained = new Set(['controllerSettings', 'interfacePreferences', 'cockpitPreferences',
   'hudIntensity', 'depotEnabled', 'services', 'lightPresets.v1', 'lightPreset', 'lightPresetName',
-  'automation.recipes.v1', 'device.light-recipe.v1', 'panic.screamDurationMs']);
+  'automation.recipes.v1', 'device.light-recipe.v1', 'panic.screamDurationMs', 'library.dome.v1']);
 type Target = {loadPreference(key:string):string|null; savePreference(key:string,value:string):void|Promise<void>};
 type Edit = {before:string|null; after:string};
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);

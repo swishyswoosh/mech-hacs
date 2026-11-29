@@ -463,6 +463,18 @@ export class AutomationRunner {
             if(cue.lights){await parkControls.startLights(cue.lights);animationLights.add(event.step);}
             else if(cue.command){await this.port.execute(cue.command,{current});resources.accept(cue.command);}
           } else if(event.start) {
+            if (resources.conflicts(commands.animation(action.id))) {
+              const cleanupStarted=this.clock.now();
+              sourceLease.close();
+              await this.port.replaceSources();
+              if(!valid())return;
+              resources.clear();
+              started+=this.clock.now()-cleanupStarted;
+              sourceLease=createLease();
+              this.sourceLease=sourceLease;
+              if(!await sourceLease.acquire()||!valid())return;
+              this.port.armMotion();
+            }
             const animation=animationTimelines[action.id];
             const initial=animation.cues.some(c=>c.kind==='dome')?await parkControls.readDome():0;
             if(!valid()||!sourceLease.pulse())return;
@@ -483,8 +495,6 @@ export class AutomationRunner {
               sourceLease.close();
               await parkControls.finishLights();
               if(!valid())return;
-              // Cleanup is a stopped boundary, outside the next step's source lease.
-              started+=this.clock.now()-cleanupStarted;
               if(events.length){
                 sourceLease=createLease();
                 this.sourceLease=sourceLease;
@@ -492,6 +502,8 @@ export class AutomationRunner {
                 this.port.armMotion();
               }
             }
+            // Acknowledged cleanup must not consume the next step's time window.
+            started+=this.clock.now()-cleanupStarted;
             resources.clear();
           }
           if(!valid()||(events.length&&!sourceLease.pulse()))return;

@@ -14,7 +14,7 @@ export function SoundVolume({session, ready, execute, notify}: {
   notify: (message: string) => void;
 }) {
   const active = useAppActive();
-  const [value, setValue] = useState(128);
+  const [value, setValue] = useState(255);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancel = () => { clearTimeout(timer.current); timer.current = undefined; };
   useEffect(() => {
@@ -33,7 +33,7 @@ export function SoundVolume({session, ready, execute, notify}: {
       void execute(commands.volume(bounded)).catch(error => notify(String(error)));
     }, 180);
   };
-  return <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+  return <View style={{width: '100%', maxWidth: 320, flexDirection: 'row', alignItems: 'center', gap: 12}}>
     <HudText kind="mono" style={{fontSize: 12, minWidth: 94}}>
       Volume · {Math.round(value / 255 * 100)}%
     </HudText>

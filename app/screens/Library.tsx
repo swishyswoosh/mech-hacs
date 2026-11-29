@@ -3,6 +3,10 @@ import { useColors, useThemedStyles } from "../theme/useColors.ts";
 import type { Palette } from "../theme/appearance.ts";
 import { inputTheme } from "../theme/appearance.ts";
 import { SoundVolume } from "../components/SoundVolume.tsx";
+import { DomeAnimationControls } from '../library/DomeAnimationControls.tsx';
+import { LightEffectPlayer } from '../library/LightEffectPlayer.ts';
+import { readLightPresets } from '../library/lightPresets.ts';
+import { selectedLightCommand } from '../library/lights.ts';
 import { HudPage } from "../components/HudPage.tsx";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -79,8 +83,10 @@ export function Library({
   const [favoriteRead, setFavoriteRead] = useState(() =>
     readOptionalPreference(session, "libraryFavorites", "library favorites"),
   );
+  const [lightLibrary, setLightLibrary] = useState(() => readLightPresets(key => session.loadPreference(key)));
+  const savedLightKeys = lightLibrary.presets.map(preset => `lights:saved:${encodeURIComponent(preset.id)}`);
   const [favorites, setFavorites] = useState(() =>
-      loadFavorites(favoriteRead.value),
+      loadFavorites(favoriteRead.value, savedLightKeys),
     ),
     [busy, setBusy] = useState(false),
     [hud, setHud] = useState(() => loadHudPreferences(session));
@@ -89,8 +95,17 @@ export function Library({
     [clock, setClock] = useState(Date.now());
   const [rainbowRunning, setRainbowRunning] = useState(false);
   const [rainbow] = useState(() => new RainbowAnimation(session, setRainbowRunning));
+  const [lightRunning, setLightRunning] = useState(false);
+  const [domeRunning, setDomeRunning] = useState(false);
+  const [lightPlayer] = useState(() => new LightEffectPlayer(session, () => {}, setLightRunning));
+  useEffect(() => {
+    const remove = session.registerCancel(() => { void lightPlayer.cancel(false).catch(() => {}); });
+    return () => { remove(); void lightPlayer.cancel(false).catch(() => {}); };
+  }, [session, lightPlayer]);
   useEffect(() => () => rainbow.cancel(), [rainbow]);
-  useEffect(() => { if (!ready) rainbow.cancel(); }, [ready, rainbow]);
+  useEffect(() => {
+    if (!ready) { rainbow.cancel(); void lightPlayer.cancel(false).catch(() => {}); }
+  }, [ready, rainbow, lightPlayer]);
   const preferenceRevision = usePreferenceRevision(session);
   useEffect(() => {
     const read = readOptionalPreference(
@@ -99,7 +114,9 @@ export function Library({
       "library favorites",
     );
     setFavoriteRead(read);
-    setFavorites(loadFavorites(read.value));
+    const lights = readLightPresets(key => session.loadPreference(key));
+    setLightLibrary(lights);
+    setFavorites(loadFavorites(read.value, lights.presets.map(preset => `lights:saved:${encodeURIComponent(preset.id)}`)));
     setHud(loadHudPreferences(session));
   }, [session, preferenceRevision]);
   useEffect(
@@ -135,6 +152,8 @@ export function Library({
     query,
     favorites,
     favoritesOnly: favoriteOnly,
+    lightPresets: lightLibrary.presets,
+    pinnedSounds: hud.soundboard,
   });
   const catalogPage = libraryPage(
     visible,
@@ -150,28 +169,45 @@ export function Library({
   const categories = [
     "All",
     ...new Set(
-      libraryItems
-        .filter(
-          (item) => item.kind === (kind === "sounds" ? "sound" : "animation"),
-        )
+      searchLibrary({ kind, category: 'All', query: '', favorites: [], favoritesOnly: false,
+        lightPresets: lightLibrary.presets, pinnedSounds: hud.soundboard })
         .map((item) => item.category),
     ),
   ];
   const play = async (item?: LibraryItem, stop?: "animation" | "audio") => {
     if (!ready || (busy&&!stop)) return;
+    if (stop === 'animation' && domeRunning) {
+      try { await session.stop(true); } catch (error) { notify(String(error)); }
+      return;
+    }
     if(stop&&session.parked&&busy){
       try{if(stop==='animation')await session.stop(true);else await session.execute(commands.stopAudio());}catch(error){notify(String(error));}
       return;
     }
     if (item?.lightEffect === "rainbow") {
       if (rainbowRunning) return;
+      void lightPlayer.cancel(false).catch(error => notify(String(error)));
       playback.interrupt();
       void rainbow.start().catch(error => notify(String(error)));
       return;
     }
-    rainbow.cancel();
+    if (stop !== 'audio') {
+      rainbow.cancel();
+      void lightPlayer.cancel(!item).catch(error => notify(String(error)));
+    }
     setBusy(true);
     try {
+      if (item?.lightPreset) {
+        playback.interrupt();
+        const preset = item.lightPreset;
+        if (preset.effect.mode === 'steady') {
+          session.cancelLocalSources();
+          await execute(selectedLightCommand(preset.values, preset.selected));
+        } else {
+          void lightPlayer.start(preset.values, preset.selected, preset.effect).catch(error => notify(String(error)));
+        }
+        return;
+      }
       const command = item
         ? item.kind === "sound"
           ? commands.audio(item.sector!)
@@ -199,7 +235,7 @@ export function Library({
         "library favorites",
       );
       if (read.error) throw new Error(read.error);
-      const current = loadFavorites(read.value);
+      const current = loadFavorites(read.value, savedLightKeys);
       const next = current.includes(key)
         ? current.filter((old) => old !== key)
         : [...current, key];
@@ -210,7 +246,7 @@ export function Library({
         "library favorites",
       );
       setFavoriteRead(saved);
-      setFavorites(loadFavorites(saved.value));
+      setFavorites(loadFavorites(saved.value, savedLightKeys));
     } catch (error) {
       notify(String(error));
     } finally {
@@ -275,6 +311,7 @@ export function Library({
           {favoriteRead.error}
         </HudText>
       )}
+      {!!lightLibrary.error && kind === 'animations' && <HudText accessibilityRole="alert">{lightLibrary.error}</HudText>}
       {!nativeLandscape && (
         <View style={s.row}>
           <HudText
@@ -478,11 +515,11 @@ export function Library({
                 {detail.name}
               </HudText>
               <View style={s.row}>
-                <Pressable
+                {!detail.dome && <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Play ${detail.name}`}
-                  accessibilityState={{ disabled: !ready || busy || (!!detail.lightEffect && rainbowRunning) }}
-                  disabled={!ready || busy || (!!detail.lightEffect && rainbowRunning)}
+                  accessibilityState={{ disabled: !ready || busy || (!!detail.lightEffect && rainbowRunning) || (!!detail.lightPreset && lightRunning) }}
+                  disabled={!ready || busy || (!!detail.lightEffect && rainbowRunning) || (!!detail.lightPreset && lightRunning)}
                   onPress={() => void play(detail)}
                   style={({ pressed }) => [
                     s.play,
@@ -503,7 +540,7 @@ export function Library({
                   >
                     Play
                   </HudText>
-                </Pressable>
+                </Pressable>}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${favorites.includes(detail.key) ? "Unfavorite" : "Favorite"} ${detail.name}`}
@@ -536,7 +573,9 @@ export function Library({
                   </HudText>
                 </Pressable>
               </View>
-              {detail.lightEffect ? (
+              {detail.dome ? <DomeAnimationControls key={detail.key} session={session} kind={detail.dome} ready={ready} onRunning={setDomeRunning}/> : detail.lightPreset ? (
+                <HudText muted style={{fontSize:12}}>{lightRunning ? `${detail.name} playing` : `${detail.lightPreset.effect.mode[0].toUpperCase() + detail.lightPreset.effect.mode.slice(1)} light preset`}</HudText>
+              ) : detail.lightEffect ? (
                 <HudText muted style={{fontSize:12}}>
                   {rainbowRunning ? "Rainbow running · Stop animation to end" : "Dome lights · repeats until stopped"}
                 </HudText>

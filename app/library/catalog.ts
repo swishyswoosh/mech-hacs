@@ -1,5 +1,8 @@
 import { animations, sounds } from "../../core/catalogs.ts";
 import { actionSchedules } from "../../core/actionSchedules.ts";
+import { lightPreset } from './lights.ts';
+import { DEFAULT_LIGHT_EFFECT } from '../../core/lightEffects.ts';
+import type { SavedLightPreset } from './lightPresets.ts';
 export type LibraryItem = {
   key: string;
   id: number;
@@ -8,6 +11,8 @@ export type LibraryItem = {
   category: string;
   sector?: number;
   lightEffect?: "rainbow";
+  lightPreset?: SavedLightPreset;
+  dome?: 'angle' | 'sweep';
   description: string;
 };
 const clean = (name: string) =>
@@ -26,6 +31,16 @@ const familyCounts = sounds.reduce((counts, item) => {
 const naturalNames = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 export const libraryItems: LibraryItem[] = [
   {key:"lights:rainbow",id:-1,kind:"animation",lightEffect:"rainbow",name:"Rainbow",category:"Lights",description:"Both dome lights cycle smoothly through the rainbow until stopped."},
+  ...(['Idle', 'Alert', 'Party', 'Off'] as const).map((name): LibraryItem => ({
+    key: `lights:${name.toLowerCase()}`, id: -1, kind: 'animation', name, category: 'Lights',
+    description: `${name} light preset.`,
+    lightPreset: {
+      id: `builtin-${name.toLowerCase()}`, name, values: lightPreset(name),
+      selected: Array(8).fill(true), effect: { ...DEFAULT_LIGHT_EFFECT },
+    },
+  })),
+  { key: 'dome:angle', id: -1, kind: 'animation', name: 'Dome angle', category: 'Dome', dome: 'angle', description: 'Move the dome to a chosen angle.' },
+  { key: 'dome:sweep', id: -1, kind: 'animation', name: 'Dome sweep', category: 'Dome', dome: 'sweep', description: 'Move the dome back and forth between two angles.' },
   ...sounds.map((item) => ({
     key: `sound:${item.id}`,
     id: item.id,
@@ -61,18 +76,34 @@ export function searchLibrary({
   query,
   favorites,
   favoritesOnly,
+  lightPresets = [],
+  pinnedSounds = [],
 }: {
   kind: "sounds" | "animations" | "all";
   category: string;
   query: string;
   favorites: string[];
   favoritesOnly: boolean;
+  lightPresets?: SavedLightPreset[];
+  pinnedSounds?: (string | null)[];
 }) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return libraryItems.filter(
+  const items = kind === 'animations' ? [
+    ...libraryItems.filter(item => item.kind === 'animation'),
+    ...lightPresets.map((preset): LibraryItem => ({
+      key: `lights:saved:${encodeURIComponent(preset.id)}`, id: -1, kind: 'animation',
+      name: preset.name, category: 'Lights', description: `${preset.name} light preset.`,
+      lightPreset: { ...preset, values: [...preset.values], selected: [...preset.selected], effect: { ...preset.effect } },
+    })),
+    ...[...new Set(pinnedSounds)].flatMap(key => {
+      const item = key ? libraryItem(key) : undefined;
+      return item?.kind === 'sound' ? [{ ...item, category: 'Sounds' }] : [];
+    }),
+  ] : libraryItems;
+  return items.filter(
     (item) =>
       (kind === "all" ||
-        item.kind === (kind === "sounds" ? "sound" : "animation")) &&
+        kind === 'animations' || item.kind === 'sound') &&
       (category === "All" || item.category === category) &&
       (!favoritesOnly || favorites.includes(item.key)) &&
       terms.every((term) =>
@@ -80,7 +111,7 @@ export function searchLibrary({
       ),
   ).sort((a, b) => naturalNames.compare(a.name, b.name));
 }
-export function loadFavorites(text: string | null): string[] {
+export function loadFavorites(text: string | null, extraKeys: string[] = []): string[] {
   try {
     const value: unknown = JSON.parse(text || "[]");
     return Array.isArray(value)
@@ -88,7 +119,7 @@ export function loadFavorites(text: string | null): string[] {
           ...new Set(
             value.filter(
               (key): key is string =>
-                typeof key === "string" && !!libraryItem(key),
+                typeof key === "string" && (!!libraryItem(key) || extraKeys.includes(key)),
             ),
           ),
         ]
