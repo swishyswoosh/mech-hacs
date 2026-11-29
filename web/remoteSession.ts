@@ -878,15 +878,18 @@ export class RemoteSession implements ControllerSession {
     if (current()) rememberLights(this,this.snapshot.connectionEpoch,command);
     return result;
   }
-  async executeManual(command: Command, access?: CommandAccess): Promise<unknown> {
-    assertCommandCurrent(access?.current);
-    const animationId=parkedAnimationId(this.parked,command);
-    if(animationId!==undefined)return playParkedAnimation(this,animationId,{
+  get parkAnimation(): import('../core/parkAnimation.ts').ParkAnimationControls {
+    return {
       prepareLights:async()=>{await this.request(this.path('/animation/prepare'),'POST',{client_id:this.clientId,lights:true});},
       readDome:async()=>{const result=await this.request<{degrees:number}>(this.path('/animation/prepare'),'POST',{client_id:this.clientId,lights:false});return result.degrees;},
       startLights:async recipe=>{await this.motion.set(this.path('/motion'),'protocol',{action:'lights.sequence',parameters:{recipe:{version:1,name:'Animation lights',...recipe}}},250);},
       finishLights:async()=>{await this.motion.release();},
-    },event=>this.telemetry.emit(event));
+    };
+  }
+  async executeManual(command: Command, access?: CommandAccess): Promise<unknown> {
+    assertCommandCurrent(access?.current);
+    const animationId=parkedAnimationId(this.parked,command);
+    if(animationId!==undefined)return playParkedAnimation(this,animationId,this.parkAnimation,event=>this.telemetry.emit(event));
     this.assertManualSource(command);
     return this.execute(command, access);
   }

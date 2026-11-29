@@ -41,6 +41,7 @@ export interface ParkAnimationPort extends SourceLeasePort {
  now?():number;
  wait?(ms:number):Promise<void>;
 }
+export type ParkAnimationControls = Pick<ParkAnimationPort,'prepareLights'|'readDome'|'startLights'|'finishLights'>;
 /** Retain the wheel lock; only reviewed non-wheel cues reach the transport. */
 export async function runParkAnimation(timeline:AnimationTimeline,port:ParkAnimationPort){
  const lights=timeline.cues.some(c=>c.kind==='firmware-led-controls');

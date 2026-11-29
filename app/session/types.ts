@@ -42,6 +42,7 @@ export interface ExperienceHandle {
   cancel(): void;
 }
 export interface AppPort {
+  readonly parkAnimation?: import("../../core/parkAnimation.ts").ParkAnimationControls;
   readonly demoActive?: boolean;
   readonly parked?: boolean;
   selectBatteryProfilingDevice?(key:string):void;

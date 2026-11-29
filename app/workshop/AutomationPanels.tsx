@@ -210,6 +210,7 @@ export function AutomationPanels({
         : new AutomationRunner(
         {
           get parked() { return port.parked; },
+          get parkAnimation() { return port.parkAnimation; },
           lightState: () => knownLights(port, currentSnapshot.current.connectionEpoch),
           lightRevision: () => lightRevision(port),
           effectConnection: () => currentSnapshot.current.state==='ready'?currentSnapshot.current.connectionEpoch:Symbol(),

@@ -1,6 +1,9 @@
 import {lightEffectValues,selectedLightCommand,validateLightEffect} from './lightEffects.ts';
 import type {LightEffectSettings} from './lightEffects.ts';
 import { commands } from './commands.ts';
+import {animationTimelines} from './animationTimelines.ts';
+import {parkAnimationSchedule} from './parkAnimation.ts';
+import type {ParkAnimationControls,ParkAnimationStep} from './parkAnimation.ts';
 import {blockedInPark} from './park.ts';
 import { commandClaim, ResourceArbiter } from './ownership.ts';
 import type { Resource } from './ownership.ts';
@@ -241,6 +244,7 @@ export interface AutomationSensorState {
   values: Record<string, number>;
 }
 export interface AutomationPort extends SourceLeasePort {
+  readonly parkAnimation?: ParkAnimationControls;
   readonly parked?: boolean;
   lightState?(): Array<number|undefined>;
   lightRevision?(): unknown;
@@ -374,12 +378,13 @@ export class AutomationRunner {
       });
       await this.port.stop().then(restore).catch(() => {});
     };
-    const sourceLease = new SchedulerSourceLease(this.port, 'automation', valid, error => {
+    const createLease = () => new SchedulerSourceLease(this.port, 'automation', valid, error => {
       pendingStop = fail(error);
     }, {
       externalPulse: true,
       drive: !this.port.parked && timeline.some(s=>s.action.type==='drive'||s.action.type==='forward')
     });
+    let sourceLease = createLease();
     this.sourceLease = sourceLease;
     const resources = new ResourceArbiter();
     try {
@@ -415,18 +420,28 @@ export class AutomationRunner {
       await this.port.replaceSources();
       if (!valid()) return;
       resources.clear();
+      const parkedAnimations = this.port.parked && timeline.some(s=>s.action.type==='animation');
+      const parkControls = parkedAnimations ? this.port.parkAnimation : undefined;
+      if (parkedAnimations && !parkControls) throw new Error('Park animation playback is unavailable.');
+      if (parkControls && timeline.some(s=>s.action.type==='animation' && animationTimelines[s.action.id].cues.some(c=>c.kind==='firmware-led-controls'))) {
+        await parkControls.prepareLights();
+        if (!valid()) return;
+      }
       if (!(await sourceLease.acquire()) || !valid()) return;
       preflightSensorWaits(timeline, this.port);
       this.port.armMotion();
       started = this.clock.now();
-      const events = protocolEvents(timeline);
-      for (const event of events) {
+      type PlaybackEvent = ReturnType<typeof protocolEvents>[number] & {cue?:ParkAnimationStep};
+      const events:PlaybackEvent[] = protocolEvents(timeline);
+      const animationLights = new Set<TimelineStep>();
+      while (events.length) {
+        const event = events.shift()!;
         await this.delay(event.at - (this.clock.now() - started), generation);
         if (!valid() || !sourceLease.pulse()) return;
         const action = event.step.action;
         if(event.start && action.type==='light-effect' && this.clock.now()-started>=Math.min(event.step.endMs,event.at+100)) continue;
         const parkedCommand = actionCommand(action);
-        if (this.port.parked && (action.type === 'drive' || action.type === 'forward' || (parkedCommand && blockedInPark(parkedCommand)))) {
+        if (this.port.parked && (action.type === 'drive' || action.type === 'forward' || (action.type !== 'animation' && parkedCommand && blockedInPark(parkedCommand)))) {
           this.changed({status:'running',name:recipe.name,step:`${event.step.id} · skipped in Park`});
           continue;
         }
@@ -438,6 +453,50 @@ export class AutomationRunner {
           (action.type==='light-effect'?this.clock.now()-started<event.at+100:this.clock.now()-started-event.at<=250)
         ));
         checkDeadline();
+        if (parkControls && action.type==='animation') {
+          if (!this.port.parked) throw new Error('Park changed during animation playback.');
+          this.changed({status:'running',name:recipe.name,step:`${event.step.id} · animation${event.start?'':' finished'}`});
+          if (event.cue) {
+            const cue=event.cue;
+            // Do not replay an obsolete dome interpolation sample after a slow reply.
+            if(cue.dome && events.some(next=>next.step===event.step&&next.cue?.dome&&next.at<=this.clock.now()-started))continue;
+            if(cue.lights){await parkControls.startLights(cue.lights);animationLights.add(event.step);}
+            else if(cue.command){await this.port.execute(cue.command,{current});resources.accept(cue.command);}
+          } else if(event.start) {
+            const animation=animationTimelines[action.id];
+            const initial=animation.cues.some(c=>c.kind==='dome')?await parkControls.readDome():0;
+            if(!valid()||!sourceLease.pulse())return;
+            checkDeadline();
+            if(!Number.isFinite(initial)||initial < -160||initial>180)throw new Error('Invalid dome position');
+            events.push(...parkAnimationSchedule(animation,initial)
+              .filter(cue=>cue.atMs<event.step.durationMs)
+              .map(cue=>({at:event.at+cue.atMs,start:true,step:event.step,cue})));
+            events.sort((a,b)=>a.at-b.at||Number(a.start)-Number(b.start));
+          } else {
+            const cleanupStarted=this.clock.now();
+            for(const command of endCommands(action,baseline)){
+              if(!valid()||!sourceLease.pulse())return;
+              await this.port.execute(command,{current:valid});resources.accept(command);
+            }
+            if(!valid()||!sourceLease.pulse())return;
+            if(animationLights.delete(event.step)){
+              sourceLease.close();
+              await parkControls.finishLights();
+              if(!valid())return;
+              // Cleanup is a stopped boundary, outside the next step's source lease.
+              started+=this.clock.now()-cleanupStarted;
+              if(events.length){
+                sourceLease=createLease();
+                this.sourceLease=sourceLease;
+                if(!await sourceLease.acquire()||!valid())return;
+                this.port.armMotion();
+              }
+            }
+            resources.clear();
+          }
+          if(!valid()||(events.length&&!sourceLease.pulse()))return;
+          continue;
+        }
         if (event.step.action.type === 'wait-event') {
           if (event.start) {
             const step = event.step;

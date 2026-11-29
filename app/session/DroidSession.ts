@@ -205,17 +205,20 @@ export class DroidSession extends SessionOperations implements AppPort {
   assertManualSource(command: Command) {
     this.activity.assertManual(command);
   }
+  get parkAnimation(): import('../../core/parkAnimation.ts').ParkAnimationControls {
+    const controller=this.controller!,intent=this.sensorIntent;
+    return {
+      readDome:async()=>{const packet=await this.execute(commands.getHead());return new DataView(packet.data.buffer,packet.data.byteOffset,packet.data.byteLength).getFloat32(0,false);},
+      prepareLights:async()=>{await controller.verifyDeviceRamFirmware();this.checkIntent(intent);await this.hooks.configureDeviceRamStop?.();this.checkIntent(intent);},
+      startLights:async recipe=>{await controller.startDeviceLightRecipe(recipe);},
+      finishLights:()=>controller.cancelDeviceLightRecipe(),
+    };
+  }
   async executeManual(command: Command, access?: CommandAccess): Promise<Packet | void> {
     assertCommandCurrent(access?.current);
     const animationId=parkedAnimationId(this.parked,command);
     if(animationId!==undefined){
-      const controller=this.controller!,intent=this.sensorIntent;
-      return playParkedAnimation(this,animationId,{
-        readDome:async()=>{const packet=await this.execute(commands.getHead());return new DataView(packet.data.buffer,packet.data.byteOffset,packet.data.byteLength).getFloat32(0,false);},
-        prepareLights:async()=>{await controller.verifyDeviceRamFirmware();this.checkIntent(intent);await this.hooks.configureDeviceRamStop?.();this.checkIntent(intent);},
-        startLights:async recipe=>{await controller.startDeviceLightRecipe(recipe);},
-        finishLights:()=>controller.cancelDeviceLightRecipe(),
-      },event=>this.telemetry.emit(event));
+      return playParkedAnimation(this,animationId,this.parkAnimation,event=>this.telemetry.emit(event));
     }
     this.assertManualSource(command);
     return this.execute(command, { replace: !!commandClaim(command), ...access });
