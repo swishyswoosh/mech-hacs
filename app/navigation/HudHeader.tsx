@@ -34,7 +34,6 @@ export function HudHeader({
   session,
   snapshot,
   paused,
-  depot,
   notes,
   navigate,
   onStop,
@@ -46,7 +45,6 @@ export function HudHeader({
   session: ControllerSession;
   snapshot: SessionSnapshot;
   paused: boolean;
-  depot: boolean;
   notes: number;
   navigate: (route: Route) => void;
   onStop: () => void;
@@ -77,7 +75,7 @@ export function HudHeader({
     "animations",
     "paths",
     "experiences",
-    ...(depot ? ["depot" as Route] : []),
+    "depot",
   ];
   return (
     <>

@@ -47,8 +47,6 @@ export type ScreenContext = {
   ready: boolean;
   navigate: (route: Route) => void;
   notify: (text: string) => void;
-  depot: boolean;
-  setDepot: (value: boolean) => void;
   intensity: boolean;
   setIntensity: (value: boolean) => void;
   onSafety: () => void;
@@ -129,10 +127,6 @@ function Shell({
     pause.subscribe,
     pause.getSnapshot,
     pause.getSnapshot,
-  );
-  const [depotRead] = useState(() => readOptionalPreference(session, 'depotEnabled', 'Depot visibility'));
-  const [depot, setDepot] = useState(
-    () => depotRead.value === "true",
   );
   const [sheet, setSheet] = useState<
       "notes" | "stance" | "safety" | "conflict" | null
@@ -299,7 +293,6 @@ function Shell({
           route={route}
           snapshot={snapshot}
           paused={paused}
-          depot={depot}
           notes={notes.length}
           navigate={navigate}
           onStop={onStop}
@@ -309,7 +302,7 @@ function Shell({
             onAppearance(appearance === "dark" ? "light" : "dark")
           }
         />
-        {!!(preferenceError || depotRead.error) && <HudText accessibilityRole="alert" style={{fontSize: 12, paddingHorizontal: 8}}>{preferenceError || depotRead.error}</HudText>}
+        {!!preferenceError && <HudText accessibilityRole="alert" style={{fontSize: 12, paddingHorizontal: 8}}>{preferenceError}</HudText>}
         <HudPanel
           nativeID="tab-panel"
           accessibilityLabel={`${titles[route]} panel`}
@@ -357,7 +350,6 @@ function Shell({
                   snapshot={snapshot}
                   figure={snapshot.demo ?? figure}
                   onStop={onStop}
-                  depot={depot}
                   onNavigate={navigate}
                   onStance={() => setSheet("stance")}
                 />
@@ -372,11 +364,6 @@ function Shell({
                 ready: canControl,
                 navigate,
                 notify,
-                depot,
-                setDepot: async (value) => {
-                  try { await session.savePreference("depotEnabled", String(value));
-                  setDepot(value); } catch(error) { notify(String(error)); }
-                },
                 intensity,
                 setIntensity: async (value) => {
                   try { await session.savePreference("hudIntensity", value ? "on" : "off");

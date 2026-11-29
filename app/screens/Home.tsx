@@ -13,7 +13,6 @@ export function Home({
   session,
   snapshot,
   figure,
-  depot,
   onNavigate,
   onStance,
   onStop,
@@ -22,7 +21,6 @@ export function Home({
   session: ControllerSession;
   snapshot: SessionSnapshot;
   figure: FigureSnapshot;
-  depot: boolean;
   onNavigate: (route: Route) => void;
   onStance: () => void;
   onStop: () => void;
@@ -126,6 +124,7 @@ export function Home({
         <View style={{ flex: 1, gap: nativeLandscape ? 4 : short ? 8 : 14 }}>
           {tile("Paths", "Draw & run a route", "route", "paths")}
           {tile("Protocols", "Patrol & sequences", "route", "experiences")}
+          {tile("Depot", "Diagnostics · raw commands", "depot", "depot")}
         </View>
       </View>
     </View>

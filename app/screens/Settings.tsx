@@ -39,8 +39,6 @@ export function Settings({
   onHome,
   intensity,
   onIntensity,
-  depot,
-  onDepot,
   children,
 }: {
   session: ControllerSession;
@@ -55,8 +53,6 @@ export function Settings({
   onHome?: () => void;
   intensity?: boolean;
   onIntensity?: (value: boolean) => void;
-  depot?: boolean;
-  onDepot?: (value: boolean) => void;
   children?: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
@@ -260,13 +256,6 @@ export function Settings({
               <SettingsButton
                 label={`Theme effects ${intensity ? "on" : "off"}`}
                 onPress={() => onIntensity(!intensity)}
-              />
-            )}
-            {onDepot && (
-              <SettingsButton
-                label={`Depot ${depot ? "on" : "off"}`}
-                caution
-                onPress={() => onDepot(!depot)}
               />
             )}
             <SettingsButton label="About" onPress={() => setAbout(true)} />

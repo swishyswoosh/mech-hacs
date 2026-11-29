@@ -183,8 +183,6 @@ function SessionApp({
             }}
             intensity={context.intensity}
             onIntensity={context.setIntensity}
-            depot={context.depot}
-            onDepot={context.setDepot}
             onSafety={context.onSafety}
           >
             <ConnectionSettings
