@@ -62,7 +62,7 @@ export function HudHeader({
   const identity = snapshot.connection.droidId;
   const nameRead = identity ? readOptionalPreference(session, `droidName.v1.${encodeURIComponent(identity)}`, 'droid name') : {value: null};
   const droidLabel = nameRead.value
-    || snapshot.connection.droidName || "R2 CONTROL";
+    || snapshot.connection.droidName || "R2D2 Control";
   const connected = !snapshot.demo && !["disconnected", "sleeping", "awaiting-restart"].includes(
     snapshot.state,
   );
@@ -130,7 +130,7 @@ export function HudHeader({
                 numberOfLines={1}
                 style={{
                   fontSize: 11,
-                  maxWidth: low ? 96 : width < 600 ? 72 : 170,
+                  maxWidth: low || width < 600 ? 96 : 170,
                   flexShrink: 1,
                   letterSpacing: 1,
                 }}
