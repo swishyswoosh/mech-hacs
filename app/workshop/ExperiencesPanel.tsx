@@ -639,11 +639,11 @@ export function ExperiencesPanel({
               }
             />
             <Button
-              title="Restore original light demo"
+              title="Restore original light sequence"
               onPress={() =>
                 void operation(
                   () => importTimeline(demoTimeline),
-                  "Original demo saved locally.",
+                  "Original sequence saved locally.",
                 )
               }
             />
@@ -814,7 +814,7 @@ export function ExperiencesPanel({
                   setInstalled(undefined);
                   setRoomId(demoEnvironment.startRoom);
                   setMessage(
-                    "Imported pack removed; original demo remains available. Saved protocols are unchanged.",
+                    "Imported pack removed; original scene remains available. Saved protocols are unchanged.",
                   );
                   } catch(error) { setMessage(String(error)); }
                 }}
@@ -830,7 +830,7 @@ export function ExperiencesPanel({
               }
             />
             <Text>
-              The original demo is independently authored. Original Unity/Falcon
+              The original scene is independently authored. Original Unity/Falcon
               assets and arbitrary 3D bundles are not bundled or executable
               here.
             </Text>

@@ -23,7 +23,7 @@ export class DemoSession implements ControllerSession {
   private cancels = new Set<()=>void>();
   private listeners = new Set<()=>void>();
   private snapshot:SessionSnapshot = {
-    ...new SessionStore({state:'ready',detail:'Disconnected',packets:[]}).getSnapshot(),
+    ...new SessionStore({state:'ready',detail:'OFFLINE',packets:[]}).getSnapshot(),
     demo:fresh(),
   };
   readonly store={getSnapshot:()=>this.snapshot,subscribe:(listener:()=>void)=>{

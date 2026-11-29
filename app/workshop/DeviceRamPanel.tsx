@@ -71,11 +71,11 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
   };
   const run = async () => {
     setBusy(true);
-    setMessage(port.demoActive!==undefined?'Previewing the light protocol timing locally…':'Preparing on-droid lights…');
+    setMessage(port.demoActive!==undefined?'OFFLINE · previewing light protocol timing…':'Preparing on-droid lights…');
     try {
       if (!port.runDeviceLightRecipe) throw Error('Device-RAM execution unavailable');
       await port.runDeviceLightRecipe(recipe);
-      setMessage(port.demoActive!==undefined?'Local light protocol preview ended.':'Light protocol ended; cancellation acknowledged.');
+      setMessage(port.demoActive!==undefined?'OFFLINE · light protocol preview ended.':'Light protocol ended; cancellation acknowledged.');
     } catch (error) {
       setMessage(String(error));
     } finally {

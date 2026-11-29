@@ -66,7 +66,7 @@ export function HudHeader({
   const connected = !snapshot.demo && !["disconnected", "sleeping", "awaiting-restart"].includes(
     snapshot.state,
   );
-  const status = paused && snapshot.safety.state !== "failed"
+  const status = snapshot.demo ? "disconnected" : paused && snapshot.safety.state !== "failed"
     ? "paused"
     : snapshot.safety.state;
   const navItems: Route[] = [
@@ -139,11 +139,11 @@ export function HudHeader({
               </HudText>
             )}
           </View>
-          {!snapshot.demo && <StatusPill
+          <StatusPill
             state={status}
             activity={snapshot.activity.label}
             onPress={status === "disconnected" ? () => navigate("launch") : undefined}
-          />}
+          />
           <View style={{ flex: 1 }} />
           {!snapshot.demo && (["ready", "paused", "stopping"].includes(snapshot.state) ||
             (snapshot.state === "failed" && !!snapshot.battery)) && (

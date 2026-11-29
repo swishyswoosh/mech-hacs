@@ -566,7 +566,7 @@ export const demoEnvironment: EnvironmentPack = {
     version: 1,
     appVersion: 1,
     id: 'open-orbital-workshop',
-    title: 'Orbital Workshop · original demo',
+    title: 'Orbital Workshop · original scene',
     startRoom: 'workshop',
     assets: [{
             id: 'workshop-vector',
@@ -642,7 +642,7 @@ export const demoTimeline: LocalTimeline = {
     version: 1,
     title: 'Original light rehearsal',
     language: 'No dialogue',
-    edition: 'Three-cue controller demo; not a film edition',
+    edition: 'Three-cue light sequence; not a film edition',
     cues: [
         { atMs: 1000, action: { type: 'lights', values: [30, 0, 0, 30, 0, 0, 20, 0] } },
         { atMs: 3000, action: { type: 'lights', values: [0, 0, 50, 0, 0, 50, 40, 0] } },

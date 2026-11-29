@@ -633,7 +633,7 @@ export function Library({
               onPress={() => void play(undefined, "audio")}
             />
           </View>
-          {demo?.playback && <HudText kind="mono" style={{fontSize:12}}>Preview · {libraryItems.find(item=>item.kind===demo.playback!.kind && (item.kind==='sound'?item.sector:item.id)===demo.playback!.id)?.name ?? 'Playback'} playing</HudText>}
+          {demo?.playback && <HudText kind="mono" style={{fontSize:12}}>OFFLINE · {libraryItems.find(item=>item.kind===demo.playback!.kind && (item.kind==='sound'?item.sector:item.id)===demo.playback!.id)?.name ?? 'Playback'} playing</HudText>}
           {!demo && state && !(Platform.OS === "android" && kind === "sounds") && (
             <View accessibilityLiveRegion="polite" style={{ gap: 3 }}>
               <HudText style={{ fontSize: 12 }}>
