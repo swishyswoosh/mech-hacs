@@ -224,7 +224,6 @@ export function useSensorTools({
     samples.length > 1 ? samples[samples.length - 1].at - samples[0].at : 0;
   return (
     <View style={s.card}>
-      <Text style={s.title}>Sensors</Text>
       <DepotDetails title="Stream schema and bandwidth details">
       <Text>
         34 stream slots include physical inputs, estimates and unresolved

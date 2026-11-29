@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "63d6c54d76ee93771f5ec44416c45863d4ea97bf",
+  "commit": "39b6ec134c190651a8be5f82fd39b850f4f58cb4",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -100,7 +100,7 @@
     "app/preferences.ts": "d70a4b5b0a23e3b11089044a33e3d449ad3a8bbdaece310f1eb68ee9a728a23f",
     "app/screens/Cockpit.tsx": "e004bdfec571b976bd8a10fbf593eedcdda221c1876d9750f9eccbbb4b5dbfa0",
     "app/screens/ConnectionSettings.tsx": "6803356c96359bb920e514339013a4e3c600d70fe34aeccbcfcdc95e39922e66",
-    "app/screens/Depot.tsx": "c35a47e5334cff138685031b4ab42944e37a2768249686fcbe7f247a3e56d335",
+    "app/screens/Depot.tsx": "8e969f0f3e2bc937a02316176622178405e3bdcb20d8dc592212d4caf2d469ef",
     "app/screens/Dome.tsx": "570a3b16db565a5d5287ab9b7954f7ca882aac12a970303a100d66b1ec697b23",
     "app/screens/Experiences.tsx": "0ed43b9fbef1a7b794dc1c620d9f9760f7ba6ac71b9cc76af41274157a1556c5",
     "app/screens/Home.tsx": "774bf671b7dbc0a8a76df2413763315a5acdd9ceb73063cf3f11c584dbe42f61",
@@ -168,7 +168,7 @@
     "app/workshop/RawConsole.tsx": "ad885f4d45688ba50ed3b1e8b7a1844eac210f93785ef095214362e939b688f4",
     "app/workshop/SensorCapture.tsx": "dc9e8aacd25ed78254e287f4fa5d12688b1f8fc01cd3a05171d43efe1a973c5d",
     "app/workshop/SensorDetails.tsx": "cd2e419c482ffa75b80e9cb7afed1aef07ff94559eb70e3fa0937b04ab9a4938",
-    "app/workshop/SensorTools.tsx": "98ea15bd021988a9155fd8201f08f5294493a0eff16b1c40d61c90408f6e9fa4",
+    "app/workshop/SensorTools.tsx": "f20221816a1e187c0974f8c19047ca7e394c124ce6a967d42b7ad5125619df8c",
     "app/workshop/Unavailable.tsx": "4f220807d9059ee684a885f43f8d6025d2bb6ec720a4aa480c8a8827513daeca",
     "app/workshop/WaypointInspector.tsx": "247e46eb26ac036bfd90134333d8b0f86f848da02a2a356dd8aa3eed859196ed",
     "app/workshop/audioCommands.ts": "e2fce413ba961d251a4cbb750d33767ced709aae19239257156536db06fd926a",

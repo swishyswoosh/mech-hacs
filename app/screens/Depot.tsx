@@ -3,7 +3,7 @@ import {FirmwareControls} from "../workshop/FirmwareControls.tsx";
 import {readOptionalPreference} from '../library/optionalPreference.ts';
 import {recoveredCommands} from "../../core/recoveredControls.ts";
 import { useColors } from "../theme/useColors.ts";
-import { HudPage, HudPageTitle } from "../components/HudPage.tsx";
+import { HudPage } from "../components/HudPage.tsx";
 import React, { useEffect, useState } from "react";
 import {
   Platform,
@@ -193,14 +193,6 @@ export function Depot({
         }}
         contentContainerStyle={{ padding: 6, gap: 2 }}
       >
-        {!narrow && (
-          <HudText
-            kind="heading"
-            style={{ fontSize: 16, color: colors.primary, padding: 6 }}
-          >
-            Depot
-          </HudText>
-        )}
         {sections.map((name) => (
           <Pressable
             key={name}
@@ -233,20 +225,11 @@ export function Depot({
       </ScrollView>
       <HudPage contentContainerStyle={{padding:12,paddingBottom:12,gap:10}}>
         {!!servicesRead.error && <HudText accessibilityRole="alert" style={{fontSize: 12}}>{servicesRead.error}</HudText>}
-        <HudPageTitle
-          title={section === "Overview" ? "Depot" : section}
-          compact
-        />
         {section === "Overview" && (
           <HudPanel>
             <HudText>
               Inspect capabilities and packets, capture sensor streams, review
               service reads, and use detailed control encoders.
-            </HudText>
-            <HudText muted>
-              Sensor recording continues while you change screens. Opening
-              service stops active sources and disarms motion. Leaving Depot
-              must finish the service-exit barrier before navigating.
             </HudText>
             <View style={s.row}>
             <HudButton
