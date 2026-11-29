@@ -224,6 +224,7 @@ export function HudHeader({
           />
           {(connected || route !== "launch") && (
             <StopButton
+              header
               onPress={onStop}
               disabled={!connected && !snapshot.demo}
               compact

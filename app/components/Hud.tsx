@@ -249,7 +249,8 @@ export function StatusPill({
       accessibilityLabel="OFFLINE: Find a droid"
       accessibilityLiveRegion="polite"
       onPress={onPress}
-      style={[s.pill, { borderColor: color, minHeight: 44 }]}
+      hitSlop={low ? {top:4,bottom:4} : undefined}
+      style={[s.pill, { borderColor: color, minHeight: low ? 36 : 44 }]}
     >
       {content}
     </Pressable>
@@ -269,15 +270,18 @@ export function StopButton({
   disabled = false,
   compact = false,
   prominent = false,
+  header = false,
 }: {
   onPress: () => void;
   stopping?: boolean;
   disabled?: boolean;
   compact?: boolean;
   prominent?: boolean;
+  header?: boolean;
 }) {
   const {height} = useWindowDimensions();
   const low = Platform.OS === "android" && height < 600;
+  const inset = low && header;
   const colors = useColors();
   const s = useThemedStyles(make_s);
 
@@ -290,6 +294,7 @@ export function StopButton({
       disabled={disabled}
       aria-busy={stopping}
       onPress={onPress}
+      hitSlop={inset ? {top:4,bottom:4} : undefined}
       style={({ pressed }) => [
         s.stop,
         !prominent && { backgroundColor: colors.panel, borderColor: colors.line2, minHeight: 44, minWidth: 64, paddingHorizontal: 12, paddingVertical: 6 },
@@ -299,6 +304,7 @@ export function StopButton({
           paddingHorizontal: 8,
           paddingVertical: 6,
         },
+        inset && {minHeight:36,paddingVertical:4},
         disabled && { opacity: 0.45 },
         pressed && { opacity: 0.8 },
       ]}
