@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "4998b2f9f42f9865cb273ef35d3682a0ba910b72",
+  "commit": "fcfb340da32976ee6f6916de8611eb378694f9be",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -118,7 +118,7 @@
     "app/session/DemoPreferences.ts": "43b906a17b3f449a9cda847ba8766633cc5761b76e409f2f0376418a656d1c0e",
     "app/session/DemoSession.ts": "9b6dea291175dfe17c86c364f212ce1d9ee67040e00079c4e98072a40c59c621",
     "app/session/Drive.ts": "27370215fea4605751adbbc551d7df290bad94ae9c9499c64c7e520179199dff",
-    "app/session/DroidSession.ts": "3e3ace7e84a7750d7720a831fb8ba05979c35172477cdb2c3302ec8c2fe3bc2b",
+    "app/session/DroidSession.ts": "012d23f61397c27037e42d44f869752b8a64c4970eae1c13c1e1c0430069df30",
     "app/session/ManualMotion.ts": "5a5ed21cf2f7d57da4a08d0d2ae2b0f61b9c4d03b877e19f8e48f3ed71a9ef11",
     "app/session/PatrolRunner.ts": "3df53fca62de24ebd6e195e627eec8884337b1cec3e701a631224d1eb5e5fb1b",
     "app/session/SessionBattery.ts": "11f58dd73d7447763a454e2f9d95ece8a34b5c02f9b3d9908cdba394e1e08212",
