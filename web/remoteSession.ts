@@ -873,6 +873,7 @@ export class RemoteSession implements ControllerSession {
     return result;
   }
   async executeManual(command: Command, access?: CommandAccess): Promise<unknown> {
+    assertCommandCurrent(access?.current);
     const animationId=parkedAnimationId(this.parked,command);
     if(animationId!==undefined)return playParkedAnimation(this,animationId,{
       prepareLights:async()=>{await this.request(this.path('/animation/prepare'),'POST',{client_id:this.clientId,lights:true});},

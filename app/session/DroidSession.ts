@@ -3,7 +3,7 @@ import {compileNordicInlineLedRecipe} from "../../core/ramRecipe.ts";
 import type {NordicInlineLedRecipe} from "../../core/ramRecipe.ts";
 import { sounds } from "../../core/catalogs.ts";
 import type { Command, CommandAccess } from "../../core/index.ts";
-import { commands, commandClaim, DroidResponseError } from "../../core/index.ts";
+import { commands, commandClaim, DroidResponseError, assertCommandCurrent } from "../../core/index.ts";
 import { SessionOperations } from "./SessionOperations.ts";
 import type { AppPort, ExperienceHandle, LocalSource } from "./types.ts";
 export class DroidSession extends SessionOperations implements AppPort {
@@ -206,6 +206,7 @@ export class DroidSession extends SessionOperations implements AppPort {
     this.activity.assertManual(command);
   }
   async executeManual(command: Command, access?: CommandAccess): Promise<unknown> {
+    assertCommandCurrent(access?.current);
     const animationId=parkedAnimationId(this.parked,command);
     if(animationId!==undefined){
       const controller=this.controller!,intent=this.sensorIntent;

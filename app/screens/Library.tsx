@@ -159,7 +159,7 @@ export function Library({
   const play = async (item?: LibraryItem, stop?: "animation" | "audio") => {
     if (!ready || (busy&&!stop)) return;
     if(stop&&session.parked&&busy){
-      try{await session.stop(true);}catch(error){notify(String(error));}
+      try{if(stop==='animation')await session.stop(true);else await session.execute(commands.stopAudio());}catch(error){notify(String(error));}
       return;
     }
     if (item?.lightEffect === "rainbow") {
