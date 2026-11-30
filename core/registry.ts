@@ -1,5 +1,17 @@
 /** Command payload constraints, destinations and validation status. */
-export interface CommandCapability {key:string;did:number;cid:number;label:string;destination:string;payloadBytes:number|null;payloadPolicy:string;restrictedGate:boolean;serviceSession:boolean;status:string}
+export interface CommandCapability {
+  key: string;
+  did: number;
+  cid: number;
+  label: string;
+  destination: string;
+  payloadBytes: number | null;
+  payloadPolicy: string;
+  restrictedGate: boolean;
+  serviceSession: boolean;
+  status: 'recovered' | 'unresolved' | 'validation-required' | 'unsupported';
+  notes?: string;
+}
 export const commandRegistry:readonly CommandCapability[] = [
   {
     "key": "1d/05",
@@ -17,25 +29,27 @@ export const commandRegistry:readonly CommandCapability[] = [
     "key": "13/0a",
     "did": 19,
     "cid": 10,
-    "label": "power service bridge; exact operation UNKNOWN",
-    "destination": "Diagnostics > Inspector (effect unresolved)",
+    "label": "request secondary power service",
+    "destination": "Service capabilities > Unsupported",
     "payloadBytes": 0,
     "payloadPolicy": "exactly 0 bytes",
     "restrictedGate": false,
     "serviceSession": false,
-    "status": "unresolved"
+    "status": "unsupported",
+    "notes": "ST acknowledges this request and forwards 13/0b. Nordic 7.0.101 has no handler for the forwarded command and returns status 2."
   },
   {
     "key": "10/04",
     "did": 16,
     "cid": 4,
-    "label": "restricted transport maintenance; exact command name UNKNOWN",
-    "destination": "Diagnostics > Inspector (effect unresolved)",
+    "label": "enable internal transport shell",
+    "destination": "Service capabilities > Restricted maintenance",
     "payloadBytes": 0,
     "payloadPolicy": "exactly 0 bytes",
-    "restrictedGate": false,
+    "restrictedGate": true,
     "serviceSession": false,
-    "status": "unresolved"
+    "status": "recovered",
+    "notes": "Requires the stored internal transport and a startup maintenance flag. Replaces packet reception with shell input; unavailable through controller controls."
   },
   {
     "key": "17/20",
@@ -221,25 +235,27 @@ export const commandRegistry:readonly CommandCapability[] = [
     "key": "1f/11",
     "did": 31,
     "cid": 17,
-    "label": "set indexed configuration tuple; physical parameter names UNKNOWN",
+    "label": "write indexed factory configuration record",
     "destination": "Diagnostics > Service Controls (explicit service session)",
     "payloadBytes": 8,
     "payloadPolicy": "exactly 8 bytes",
     "restrictedGate": true,
     "serviceSession": true,
-    "status": "unresolved"
+    "status": "recovered",
+    "notes": "Index 0 or 1, followed by an unsigned 16-bit field and an unsigned 32-bit field, all big-endian. Persists configuration; field meanings are undocumented and writes remain restricted."
   },
   {
     "key": "1f/12",
     "did": 31,
     "cid": 18,
-    "label": "get indexed configuration tuple; physical parameter names UNKNOWN",
+    "label": "read indexed factory configuration record",
     "destination": "Diagnostics > Service Controls (explicit service session)",
     "payloadBytes": 2,
     "payloadPolicy": "exactly 2 bytes",
     "restrictedGate": false,
     "serviceSession": true,
-    "status": "unresolved"
+    "status": "recovered",
+    "notes": "Index 0 or 1 as a big-endian unsigned 16-bit value. Returns an unsigned 16-bit field and an unsigned 32-bit field. Reading does not modify the record; field meanings are undocumented."
   },
   {
     "key": "1f/20",
@@ -641,13 +657,14 @@ export const commandRegistry:readonly CommandCapability[] = [
     "key": "11/1f",
     "did": 17,
     "cid": 31,
-    "label": "get configured identifier string; exact SDK field name UNKNOWN",
+    "label": "read processor name",
     "destination": "Droid > Identity",
     "payloadBytes": 0,
     "payloadPolicy": "exactly 0 bytes",
     "restrictedGate": false,
     "serviceSession": false,
-    "status": "unresolved"
+    "status": "recovered",
+    "notes": "Returns up to 16 bytes from the firmware processor-name configuration: Nordic on the radio processor and ST on the motor processor."
   },
   {
     "key": "11/00",
@@ -749,25 +766,27 @@ export const commandRegistry:readonly CommandCapability[] = [
     "key": "02/43",
     "did": 2,
     "cid": 67,
-    "label": "configuration-block write stub",
+    "label": "write configuration block (not implemented)",
     "destination": "Diagnostics > Inspector (known unsupported stub)",
     "payloadBytes": null,
     "payloadPolicy": "variable length; handler-specific bounds",
     "restrictedGate": false,
     "serviceSession": false,
-    "status": "unresolved"
+    "status": "unsupported",
+    "notes": "The ST 7.1.86 handler returns status 3 without changing configuration."
   },
   {
     "key": "02/40",
     "did": 2,
     "cid": 64,
-    "label": "configuration-block read stub",
+    "label": "read configuration block (not implemented)",
     "destination": "Diagnostics > Inspector (known unsupported stub)",
     "payloadBytes": 1,
     "payloadPolicy": "exactly 1 bytes",
     "restrictedGate": false,
     "serviceSession": false,
-    "status": "unresolved"
+    "status": "unsupported",
+    "notes": "The ST 7.1.86 handler returns status 3 without reading a configuration block."
   },
   {
     "key": "11/04",

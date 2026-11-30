@@ -310,6 +310,7 @@ export function Depot({
         )}
         {section === "Droid Readbacks" && (
           <DroidReadbacks
+            identityAvailable={!snapshot.demo && !("mode" in port && port.mode === "remote")}
             snapshot={effectiveSnapshot}
             execute={execute}
             onSleep={onSleep}

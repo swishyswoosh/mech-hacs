@@ -33,7 +33,7 @@ export function DiagnosticsPanel({
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<
-    "all" | "recovered" | "unresolved" | "validation-required" | "service"
+    "all" | "recovered" | "unresolved" | "unsupported" | "validation-required" | "service"
   >("all");
   const [confirm, setConfirm] = useState<"begin" | "enter" | null>(null),
     [busy, setBusy] = useState(false),
@@ -68,6 +68,7 @@ export function DiagnosticsPanel({
   };
   const button = (label: string, fn: () => void, disabled = false) => (
     <Pressable
+      key={label}
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || exiting }}
       disabled={disabled || exiting}
@@ -231,7 +232,7 @@ export function DiagnosticsPanel({
       </Text>
       <Text>
         Recovered command metadata is evidence, not proof of live support.
-        Unresolved and restricted operations remain blocked.
+        Unresolved, unsupported and restricted operations remain blocked.
       </Text>
       <TextInput
         cursorColor={inputPalette.caret}
@@ -250,6 +251,7 @@ export function DiagnosticsPanel({
             "recovered",
             "validation-required",
             "unresolved",
+            "unsupported",
             "service",
           ] as const
         ).map((option) => (
@@ -265,13 +267,14 @@ export function DiagnosticsPanel({
         ))}
       </View>
       <Text>
-        {entries.length} of {commandRegistry.length} recovered commands
+        {entries.length} of {commandRegistry.length} registered commands
       </Text>
       <ScrollView style={styles.registry} nestedScrollEnabled>
         {entries.map((entry) => (
           <View key={entry.key} style={styles.registryRow}>
             <DepotDetails title={`${entry.key} · ${entry.label} · ${entry.status}${entry.restrictedGate ? " · restricted" : ""}${entry.serviceSession ? " · service" : ""}`}>
               <Text selectable>{entry.destination}</Text>
+              {!!entry.notes && <Text selectable>{entry.notes}</Text>}
               <Text selectable>Payload: {entry.payloadPolicy} · {entry.status}
                 {entry.restrictedGate ? " · restricted" : ""}
                 {entry.serviceSession ? " · service session required" : ""}

@@ -34,6 +34,7 @@ export function validateCommand(command: Command, access: CommandAccess = {}): v
     return;
   }
   const entry = capability(key);
+  if (entry?.status === 'unsupported') throw new Error(`Command unsupported by this firmware: ${entry.label}`);
   if (entry && (entry.restrictedGate || entry.status !== 'recovered' && key !== '10/00')) throw new Error('Command blocked: restricted or unresolved capability');
   if (entry?.payloadBytes !== null && entry?.payloadBytes !== undefined && entry.payloadBytes !== command.data.length) throw new Error('Command payload length mismatch');
   if (entry?.serviceSession && !access.serviceSession) throw new Error('Confirmed service session required');

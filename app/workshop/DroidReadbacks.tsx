@@ -20,11 +20,13 @@ export function DroidReadbacks({
   execute,
   onSleep,
   registerBack,
+  identityAvailable = true,
 }: {
   snapshot: AppSnapshot;
   execute: (command: Command) => Promise<unknown>;
   onSleep: () => Promise<unknown>;
   registerBack?: (handler: () => boolean) => () => void;
+  identityAvailable?: boolean;
 }) {
   const colors = useColors();
   const s = useThemedStyles(make_s);
@@ -100,18 +102,20 @@ export function DroidReadbacks({
   const identityLabels: Record<number, string> = {
     0: "Main version", 1: "Bootloader", 3: "Board revision", 6: "Hardware address",
     19: "Stats ID", 23: "Secondary version", 28: "Secondary board",
-    31: "Identifier", 36: "Secondary bootloader",
+    31: "Processor name", 36: "Secondary bootloader",
   };
   return (
     <View style={s.card}>
       <Text style={s.title}>Identity readback</Text>
       <Text>
-        Identity readings show the raw bytes returned by the droid.
+        {identityAvailable
+          ? "Identity readings show the raw bytes returned by the droid."
+          : "Identity readbacks require a direct Bluetooth connection."}
       </Text>
       <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
         {identityQueries.map(query => <View key={query.cid} style={{flexBasis: 170, flexGrow: 1, gap: 5}}>
-          {button(identityLabels[query.cid], () => read(query.label, query.command()), !query.available || !ready || busy)}
-          {query.available ? readback(query.label) : <Text muted>Unavailable</Text>}
+          {button(identityLabels[query.cid], () => read(query.label, query.command()), !identityAvailable || !query.available || !ready || busy)}
+          {identityAvailable && query.available ? readback(query.label) : <Text muted>Unavailable</Text>}
         </View>)}
       </View>
       <Text style={s.title}>Power</Text>
