@@ -35,12 +35,12 @@ export function validateCommand(command: Command, access: CommandAccess = {}): v
   }
   const entry = capability(key);
   if (entry?.status === 'unsupported') throw new Error(`Command unsupported by this firmware: ${entry.label}`);
-  if (entry && (entry.restrictedGate || entry.status !== 'recovered' && key !== '10/00')) throw new Error('Command blocked: restricted or unresolved capability');
+  if (entry && (entry.restrictedGate || entry.status !== 'recovered')) throw new Error('Command blocked: restricted or unresolved capability');
   if (entry?.payloadBytes !== null && entry?.payloadBytes !== undefined && entry.payloadBytes !== command.data.length) throw new Error('Command payload length mismatch');
   if (entry?.serviceSession && !access.serviceSession) throw new Error('Confirmed service session required');
   if (!validateRecoveredCommand(command) && !vetted.has(key)) throw new Error('Command has no vetted controller encoder');
   if (key === '1f/12' && (command.data[0] << 8 | command.data[1]) > 1) throw new Error('Indexed tuple index must be 0 or 1');
-  if (key === '10/00' && command.data.length > 256) throw new Error('Echo payload exceeds 256 byte controller limit');
+  if (key === '10/00' && command.data.length > 16) throw new Error('Echo payload exceeds the 16-byte firmware limit');
   const length: Record<string, number> = {
     '13/05': 1,
     '13/0d': 0,

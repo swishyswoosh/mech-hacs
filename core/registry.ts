@@ -396,10 +396,11 @@ export const commandRegistry:readonly CommandCapability[] = [
     "label": "echo",
     "destination": "Diagnostics > Inspector (echo)",
     "payloadBytes": null,
-    "payloadPolicy": "variable length; handler-specific bounds",
+    "payloadPolicy": "0..16 bytes; reply repeats the payload",
     "restrictedGate": false,
     "serviceSession": false,
-    "status": "validation-required"
+    "status": "recovered",
+    "notes": "The ST handler rejects payloads longer than 16 bytes with status 5."
   },
   {
     "key": "18/11",
@@ -538,12 +539,13 @@ export const commandRegistry:readonly CommandCapability[] = [
     "did": 23,
     "cid": 6,
     "label": "upload animation bundle",
-    "destination": "Sequences > device RAM (validation gate)",
+    "destination": "Service capabilities > Restricted animation upload",
     "payloadBytes": null,
-    "payloadPolicy": "variable length; handler-specific bounds",
-    "restrictedGate": false,
+    "payloadPolicy": "0..1000 bytes; restricted because validation changes playback mode",
+    "restrictedGate": true,
     "serviceSession": false,
-    "status": "validation-required"
+    "status": "recovered",
+    "notes": "The ST handler selects RAM playback before checking length. Invalid uploads also change that state; subsequent built-in animations can fail. No connection-preserving restore is available through the reviewed commands."
   },
   {
     "key": "17/2b",
@@ -588,10 +590,11 @@ export const commandRegistry:readonly CommandCapability[] = [
     "label": "execute transport shell text",
     "destination": "Diagnostics > Service Controls (explicit service session)",
     "payloadBytes": null,
-    "payloadPolicy": "variable length; handler-specific bounds",
-    "restrictedGate": false,
+    "payloadPolicy": "nonempty NUL-terminated text; arbitrary shell execution restricted",
+    "restrictedGate": true,
     "serviceSession": true,
-    "status": "validation-required"
+    "status": "recovered",
+    "notes": "Executes shell commands on the request transport. The firmware reads the last byte without guarding an empty payload. Only the fixed read-only playmode query is permitted by the controller."
   },
   {
     "key": "10/03",
@@ -600,10 +603,11 @@ export const commandRegistry:readonly CommandCapability[] = [
     "label": "write transport console text",
     "destination": "Diagnostics > Service Controls (explicit service session)",
     "payloadBytes": null,
-    "payloadPolicy": "variable length; handler-specific bounds",
-    "restrictedGate": false,
+    "payloadPolicy": "nonempty NUL-terminated console text; controller transmission restricted",
+    "restrictedGate": true,
     "serviceSession": true,
-    "status": "validation-required"
+    "status": "recovered",
+    "notes": "Writes text to the active console. The firmware reads the last byte without guarding an empty payload. Incoming console notifications remain available to diagnostic readers."
   },
   {
     "key": "18/00",

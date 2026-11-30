@@ -10,7 +10,10 @@ export const commands={
  adc:()=>cmd(0x18,8),encoderCounts:()=>cmd(0x18,9),stallRecovery:()=>cmd(0x17,39),temperature:()=>cmd(0x11,14),
  collisionConfiguration:(bytes:number[])=>{if(bytes.length!==6)throw new Error('Exactly six collision configuration bytes required');return cmd(0x18,17,bytes.map((v,index)=>uint(v,index===0?3:255)));},
  legNotifications:(enabled:boolean)=>cmd(0x17,42,[+enabled]),/* Firmware reset-path gate; managed SDK name pairing remains qualified. */headResetNotifications:(enabled:boolean)=>cmd(0x17,57,[+enabled]),batteryNotifications:(enabled:boolean)=>cmd(0x13,5,[+enabled]),
- ping:(data=new Uint8Array())=>cmd(0x10,0,data),
+ ping:(data=new Uint8Array())=>{
+  if(data.length>16)throw new RangeError('Echo accepts at most 16 bytes.');
+  return cmd(0x10,0,data);
+ },
  wake:()=>cmd(0x13,0x0d),sleep:()=>cmd(0x13,1),battery:()=>cmd(0x13,3),batteryState:()=>cmd(0x13,4),
  drive:(speed:number,heading:number,flags=0)=>cmd(0x16,7,[uint(speed),...u16(uint(heading,359)),uint(flags)]),
  tank:(magnitude0:number,magnitude1:number,flags=0)=>{if(![0,8,16,24].includes(flags))throw new RangeError('Tank flags must be 0,8,16,24');return cmd(0x16,8,[uint(magnitude0),uint(magnitude1),flags]);},
