@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "8e9d933b0bc55be6aaf4fbe73a12580566f164d6",
+  "commit": "6f45df787986fcf86b642178fe29a82e47722dd9",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
