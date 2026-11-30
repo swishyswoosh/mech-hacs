@@ -992,7 +992,9 @@ export class RemoteSession implements ControllerSession {
         result = await this.motion.set(this.path("/motion"), motionAction, parameters, duration,_access?.current);
       } else result = await this.operation(action, parameters, false, _access?.current);
       rememberLights(this,this.snapshot.connectionEpoch,command);
-      this.telemetry.emit({ ...metadata, phase: "acknowledged" });
+      if(result && typeof result==='object' && 'confirmation' in result && result.confirmation==='unsupported')
+        this.telemetry.emit({...metadata,phase:'failed',error:'Optional mode is not supported by this firmware.'});
+      else this.telemetry.emit({ ...metadata, phase: "acknowledged" });
       return result;
     } catch (error) {
       this.telemetry.emit({ ...metadata, phase: "failed", error: String(error) });

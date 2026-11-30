@@ -195,10 +195,20 @@ class MotionLease:
                         raise TimeoutError('Motion expired waiting for GATT admission')
                     if wire[:2] == (23, 26):
                         self.session._ram_touched = True
-                    packet = await self.session._exchange(wire, generation)
+                    confirmation = 'ack'
+                    try:
+                        packet = await self.session._exchange(wire, generation)
+                    except Exception as error:
+                        from .bluetooth_protocol import unsupported_mode_stop
+                        if action != 'protocol' or not unsupported_mode_stop(wire, error):
+                            raise
+                        # Preserve the lease and original deadline, without claiming an ACK.
+                        packet = error.packet
+                        confirmation = 'unsupported'
             # Issue freshness for the next request without extending this command's watchdog.
-            return {'state': 'dispatched', 'confirmation': 'ack', **self.challenge(owner, lease_id),
-                    'evidence': {'did': packet['did'], 'cid': packet['cid'], 'sequence': packet['seq'], 'physical_completion': False}}
+            return {'state': 'dispatched', 'confirmation': confirmation, **self.challenge(owner, lease_id),
+                    'evidence': {'did': packet['did'], 'cid': packet['cid'], 'sequence': packet['seq'],
+                                 'error': packet.get('error', 0), 'physical_completion': False}}
         except BaseException as error:
             if isinstance(error, TimeoutError):
                 self.session._fail('Motion deadline elapsed; command outcome unconfirmed')

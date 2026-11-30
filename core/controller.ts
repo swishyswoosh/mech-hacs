@@ -58,6 +58,14 @@ export class DroidResponseError extends Error {
         this.packet = packet;
     }
 }
+/** Bad-CID confirms absence only for these optional mode-disable commands. */
+export function isUnsupportedModeStop(command: Command, error: unknown): error is DroidResponseError {
+    return error instanceof DroidResponseError &&
+        command.did === 23 && [10, 45, 47].includes(command.cid) &&
+        command.data.length === 1 && command.data[0] === 0 &&
+        !!(error.packet.flags & 1) && error.packet.error === 2 &&
+        error.packet.did === command.did && error.packet.cid === command.cid;
+}
 export class R2Controller {
     readonly transport: BleTransport;
     private options: ControllerOptions;
@@ -479,7 +487,10 @@ export class R2Controller {
                 return packet;
             }
             catch (error) {
-                this.commandFailure(error, epoch, generation, compatibilityProbe);
+                // An absent optional mode does not invalidate the active scheduler owner.
+                // Preserve the rejected response for callers; it is not an ACK.
+                if (isUnsupportedModeStop(command, error)) this.recordUnsupportedMode(command.cid);
+                else this.commandFailure(error, epoch, generation, compatibilityProbe);
                 throw error;
             }
         });
@@ -667,6 +678,9 @@ export class R2Controller {
             }
         }
     }
+    private recordUnsupportedMode(cid: number) {
+        this.unsupportedModes.add(cid === 10 ? 'idle animations' : cid === 45 ? 'trophy mode' : 'droid interaction');
+    }
     private async stopSources(epoch: number, generation: number, scope?: readonly Resource[]) {
         const affects = (stop: Command): readonly Resource[] => {
             if (stop.did === 22) return ['drive'];
@@ -695,8 +709,8 @@ export class R2Controller {
                     this.unconfirmedDriveStop = true;
                     throw error;
                 }
-                if (error.packet.error === 2 && stop.did === 23 && [10, 45, 47].includes(stop.cid) && stop.data.length === 1 && stop.data[0] === 0)
-                    this.unsupportedModes.add(stop.cid === 10 ? 'idle animations' : stop.cid === 45 ? 'trophy mode' : 'droid interaction');
+                if (isUnsupportedModeStop(stop, error))
+                    this.recordUnsupportedMode(stop.cid);
                 else failures.push({error, resources: affects(stop)});
             }
         }

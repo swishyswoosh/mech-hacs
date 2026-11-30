@@ -100,6 +100,14 @@ def _command(value):
     return value['did'], value['cid'], bytes(value['data'])
 
 
+def unsupported_mode_stop(command, error):
+    """A matching bad-CID proves only that an optional mode is absent."""
+    return (isinstance(error, DroidResponseError)
+            and command[0] == 23 and command[1] in (10, 45, 47) and command[2] == b'\x00'
+            and error.packet.get('flags', 0) & 1 and error.packet.get('error') == 2
+            and (error.packet['did'], error.packet['cid']) == command[:2])
+
+
 class DroidBluetoothSession:
     """One explicit HA-owned Bleak session with response-confirmed safety cleanup.
 
@@ -555,7 +563,7 @@ class DroidBluetoothSession:
             except DroidResponseError as error:
                 # Only a matching bad-CID on these optional disabled behaviors
                 # establishes absence. Mandatory stops and ambiguous errors fail.
-                if not (error.packet['error'] == 2 and command[0] == 23 and command[1] in (10, 45, 47) and command[2] == b'\x00'):
+                if not unsupported_mode_stop(command, error):
                     failures.append(error)
                     continue
             drive_pending.discard(command[:2])

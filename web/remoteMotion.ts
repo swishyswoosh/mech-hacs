@@ -6,6 +6,19 @@ type Demand = { action: Action; parameters: Record<string, unknown>; revision: n
 type Lease = { path: string; lease_id: string; token?: string };
 type Transport = <T>(path: string, method: string, body: unknown) => Promise<T>;
 
+type MotionReply = {state: string; confirmation?: string; token?: string;
+  evidence?: {did?: number; cid?: number; sequence?: number; error?: number}};
+
+function unsupportedModeStop(action: string, parameters: Record<string, unknown>, result: MotionReply) {
+  if(action!=='protocol'||result.confirmation!=='unsupported')return false;
+  const cid=({'idle-animations.stop':10,'trophy.stop':45,'interaction.stop':47} as Record<string,number>)[String(parameters.action)];
+  const values=parameters.parameters;
+  const evidence=result.evidence;
+  return !!cid && !!values && typeof values==='object' && !Array.isArray(values) && Object.keys(values).length===0 &&
+    evidence?.did===23 && evidence.cid===cid && evidence.error===2 &&
+    Number.isInteger(evidence.sequence) && evidence.sequence! >= 0 && evidence.sequence! <= 255;
+}
+
 /** One in-flight exchange and one latest demand. Tokens never survive release. */
 export class RemoteMotion {
   private request: Transport;
@@ -15,6 +28,7 @@ export class RemoteMotion {
   private generation = 0;
   private revision = 0;
   private sentRevision = 0;
+  private reply?: {revision: number; result: MotionReply};
   private demand?: Demand;
   private lease?: Lease;
   private work?: Promise<unknown>;
@@ -88,7 +102,7 @@ export class RemoteMotion {
       }
     }
     if (current !== this.generation) throw Error('Motion start canceled.');
-    return {state: 'dispatched', confirmation: 'ack'};
+    return this.reply?.revision===revision ? this.reply.result : {state:'dispatched',confirmation:'ack'};
   }
   private tick(path: string, generation: number): Promise<unknown> {
     if (this.work) return this.work;
@@ -145,15 +159,16 @@ export class RemoteMotion {
     }
     const action = fresh || demand.action === 'drive' ? demand.action : 'renew';
     lease.token = undefined;
-    const result = await this.request<{state: string; confirmation?: string; token?: string}>(`${lease.path}/command`, 'POST', {
+    const result = await this.request<MotionReply>(`${lease.path}/command`, 'POST', {
       client_id: this.clientId, lease_id: lease.lease_id, token, action,
       parameters: action === 'renew' ? {} : demand.parameters,
     });
     if (generation !== this.generation) return;
-    if (result.state !== 'dispatched' || (result.confirmation !== 'ack' && !(action === 'renew' && result.confirmation === 'none')))
+    if (result.state !== 'dispatched' || (result.confirmation !== 'ack' && !(action === 'renew' && result.confirmation === 'none') && !unsupportedModeStop(action,demand.parameters,result)))
       throw Error('Motion acknowledgment missing; STOP required.');
     // Acknowledgments may carry the next one-use challenge. Older services use /challenge.
     if (typeof result.token === 'string' && result.token) lease.token = result.token;
+    if(fresh)this.reply={revision:demand.revision,result};
     this.sentRevision = demand.revision;
   }
   private wakeWaiters() {

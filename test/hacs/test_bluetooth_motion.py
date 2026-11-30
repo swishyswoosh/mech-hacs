@@ -138,3 +138,35 @@ class MotionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(c['did'] == 22 and c['cid'] == 8 and c['data'] == bytes(3) for c in self.gatt.commands[before:]))
         self.assertEqual(self.session.snapshot()['control'], 'ready')
         self.assertTrue(self.gatt.is_connected)
+
+    async def test_protocol_optional_cleanup_keeps_lease_and_requires_wheel_ack(self):
+        now = [100.0]
+        self.session.motion.clock = lambda: now[0]
+        opened = await self.session.motion.open('tab')
+        first = await self.send(opened, 'protocol', {'action': 'animation.play', 'parameters': {'animation_id': 'animation:30'}})
+        token = first['token']
+        exchange = self.session._exchange
+        async def delayed_exchange(wire, generation):
+            try:
+                return await exchange(wire, generation)
+            finally:
+                now[0] += .02
+        self.session._exchange = delayed_exchange
+        for cue, cid in [('idle-animations.stop', 10), ('interaction.stop', 47), ('trophy.stop', 45)]:
+            self.gatt.errors[(23, cid)] = 2
+            deadline = self.session.motion.expires
+            result = await self.send({**opened, 'token': token}, 'protocol', {'action': cue, 'parameters': {}})
+            self.assertEqual(result['confirmation'], 'unsupported')
+            self.assertEqual(result['evidence']['error'], 2)
+            self.assertEqual(result['evidence']['cid'], cid)
+            self.assertEqual(self.session.motion.deadline, deadline)
+            self.assertTrue(self.session.motion.active)
+            token = result['token']
+        zero = await self.send({**opened, 'token': token}, 'protocol', {'action': 'heading', 'parameters': {'speed': 0, 'heading': 0, 'flags': 0}})
+        self.assertEqual(zero['confirmation'], 'ack')
+        self.gatt.errors[(22, 7)] = 2
+        with self.assertRaises(p.DroidResponseError):
+            await self.send({**opened, 'token': zero['token']}, 'protocol', {'action': 'heading', 'parameters': {'speed': 0, 'heading': 0, 'flags': 0}})
+        self.assertFalse(self.session.motion.active)
+        self.assertTrue(self.gatt.is_connected)
+        self.gatt.errors.clear()

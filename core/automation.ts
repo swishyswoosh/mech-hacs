@@ -1,3 +1,4 @@
+import {isUnsupportedModeStop} from './controller.ts';
 import {lightEffectValues,selectedLightCommand,validateLightEffect} from './lightEffects.ts';
 import type {LightEffectSettings} from './lightEffects.ts';
 import { commands } from './commands.ts';
@@ -488,7 +489,9 @@ export class AutomationRunner {
             const cleanupStarted=this.clock.now();
             for(const command of endCommands(action,baseline)){
               if(!valid()||!sourceLease.pulse())return;
-              await this.port.execute(command,{current:valid});resources.accept(command);
+              try {await this.port.execute(command,{current:valid});}
+              catch(error){if(!isUnsupportedModeStop(command,error))throw error;}
+              resources.accept(command);
             }
             if(!valid()||!sourceLease.pulse())return;
             if(animationLights.delete(event.step)){
@@ -560,6 +563,11 @@ export class AutomationRunner {
           const commandCurrent=()=>current()&&(!restoring||(effectConnection===this.port.effectConnection?.()&&expectedRevision===this.port.lightRevision?.()));
           try {await this.port.execute(command,{current:commandCurrent});}
           catch(error){
+            if(!event.start&&action.type==='animation'&&isUnsupportedModeStop(command,error)){
+              if(!valid()||!sourceLease.pulse())return;
+              resources.accept(command);
+              continue;
+            }
             if(!(error instanceof CommandExpiredError))throw error;
             if(!valid())return;
             if(action.type==='light-effect'){
