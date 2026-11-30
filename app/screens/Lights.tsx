@@ -149,8 +149,12 @@ export function Lights({
     updates.cancel();
     void effectPlayer.start(draftValues.current,mask,effectSettings.current).catch(error=>latest.current.notify(String(error)));
   };
+  const editLights = (next: number[], channels: boolean[]) => {
+    setSelected(current => current.map((included, index) => included || channels[index]));
+    change(next, channels);
+  };
   const update = (index:number, value:number) =>
-    change(draftValues.current.map((old,i) => i === index ? value : old),mask);
+    editLights(draftValues.current.map((old,i) => i === index ? value : old),mask);
   const persist = async (presets: SavedLightPreset[]) => {
     if (savedLibrary.error) throw new Error(savedLibrary.error);
     await session.savePreference(
@@ -160,7 +164,7 @@ export function Lights({
     setSavedLibrary(readLightPresets((key) => session.loadPreference(key)));
     setPresetError("");
   };
-  const save = async () => {
+  const save = async (asNew = false) => {
     if (pending.current || !effectValid) return;
     pending.current = true;
     setSaving(true);
@@ -169,7 +173,7 @@ export function Lights({
       const next = saveLightPreset(
         saved,
         { name, values, selected, effect },
-        editing?.id,
+        asNew ? undefined : editing?.id,
       );
       await persist(next.presets);
       if (editorGeneration.current === generation) {
@@ -384,7 +388,7 @@ export function Lights({
         ))}
       </View>
       <View style={s.workbench}>
-        <View
+        {!(narrow && tab === "presets") && <View
           accessibilityLabel="Built-in light presets"
           style={[
             s.presetRail,
@@ -446,14 +450,13 @@ export function Lights({
                       change(lightPreset(preset),Array(8).fill(true));
                       setSelected(Array(8).fill(true));
                       fresh();
-                      setTab("presets");
                     });}}
                   />
                 ),
               )}
             </View>
           </View>
-        </View>
+        </View>}
         <View
           nativeID="selected-light-controls"
           accessibilityRole={
@@ -591,8 +594,16 @@ export function Lights({
                       label={editing ? "Save changes" : "Save preset"}
                       style={[s.smallButton, { flex: 1, paddingHorizontal: 6 }]}
                       disabled={saving || !!savedLibrary.error || !effectValid || switching}
-                      onPress={save}
+                      onPress={() => save()}
                     />
+                    {editing && (
+                      <HudButton
+                        label="Save as new preset"
+                        style={[s.smallButton, { paddingHorizontal: 6 }]}
+                        disabled={saving || !!savedLibrary.error || !effectValid || switching}
+                        onPress={() => save(true)}
+                      />
+                    )}
                     {editing && (
                       <HudButton
                         label="Delete preset"
@@ -701,7 +712,7 @@ export function Lights({
                       ? 112
                       : 220
                 }
-                onChange={color => change(colorToChannels(draftValues.current,
+                onChange={color => editLights(colorToChannels(draftValues.current,
                   tab === 'front' ? 'front' : 'rear',color),mask)}
               />
               <View
