@@ -1,11 +1,16 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
+import { readControllerConfig } from "./localConfig.ts";
+const local = readControllerConfig();
 const integrationManifest = new URL("../custom_components/mech/manifest.json", import.meta.url);
 const hacs = existsSync(integrationManifest);
 const metadata = JSON.parse(readFileSync(hacs ? integrationManifest : new URL("../package.json", import.meta.url), "utf8"));
 export default defineConfig({
-  define: { __MECH_APP_INFO__: JSON.stringify({name: hacs ? "Mech-HACS" : "Mech", version: metadata.version}) },
+  define: {
+    __MECH_APP_INFO__: JSON.stringify({name: hacs ? "Mech-HACS" : "Mech", version: metadata.version}),
+    __MECH_DESKTOP_BRIDGE_ENDPOINT__: JSON.stringify(local.bridgeEndpoint),
+  },
   resolve: {
     extensions: [".web.tsx", ".tsx", ".web.ts", ".ts", ".web.js", ".js", ".mjs", ".json"],
     dedupe: ["react", "react-dom", "react-native-web", "react-native-svg"],
@@ -55,10 +60,11 @@ export default defineConfig({
   },
   server: {
     host: "127.0.0.1",
-    port: 5173,
+    port: local.webPort,
     strictPort: true,
     watch: { usePolling: true, interval: 250 },
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
   },
+  preview: { host: "127.0.0.1", port: local.previewPort, strictPort: true },
   build: { target: "es2022" },
 });

@@ -1,5 +1,5 @@
 import type { BleTransport, CharacteristicRef } from '../controller.ts';
-const endpoint = 'http://127.0.0.1:5180';
+export const DEFAULT_DESKTOP_ENDPOINT = 'http://127.0.0.1:5180';
 export const DESKTOP_DROID_ID = 'desktop:last';
 export type DesktopDroid = { id: string; name: string };
 const encode = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
@@ -17,10 +17,12 @@ export class DesktopBleTransport implements BleTransport {
     private listeners = new Map<string, Set<(bytes: Uint8Array) => void>>();
     private tail: Promise<unknown> = Promise.resolve();
     private onDisconnect: () => void;
-    private constructor(onDisconnect: () => void) {
+    private readonly endpoint: string;
+    private constructor(onDisconnect: () => void, endpoint: string) {
         this.onDisconnect = onDisconnect;
+        this.endpoint = endpoint;
     }
-    static async droidStatus(): Promise<{ available: boolean; droid?: DesktopDroid }> {
+    static async droidStatus(endpoint = DEFAULT_DESKTOP_ENDPOINT): Promise<{ available: boolean; droid?: DesktopDroid }> {
         if (!['127.0.0.1', 'localhost'].includes(globalThis.location?.hostname ?? '')) return { available: false };
         try {
             const response = await fetch(endpoint + '/status', { signal: AbortSignal.timeout(800) });
@@ -36,11 +38,11 @@ export class DesktopBleTransport implements BleTransport {
             return { available: false };
         }
     }
-    static async available() {
-        return (await this.droidStatus()).available;
+    static async available(endpoint = DEFAULT_DESKTOP_ENDPOINT) {
+        return (await this.droidStatus(endpoint)).available;
     }
-    static async attach(onDisconnect: () => void) {
-        const transport = new DesktopBleTransport(onDisconnect);
+    static async attach(onDisconnect: () => void, endpoint = DEFAULT_DESKTOP_ENDPOINT) {
+        const transport = new DesktopBleTransport(onDisconnect, endpoint);
         const response = await fetch(endpoint + '/session', { method: 'POST', signal: AbortSignal.timeout(10000) });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || 'Desktop Bluetooth unavailable');
@@ -77,7 +79,7 @@ export class DesktopBleTransport implements BleTransport {
                 };
             });
             await transport.discover();
-            const status = await this.droidStatus();
+            const status = await this.droidStatus(endpoint);
             if (transport.closed) throw new Error('Desktop Bluetooth connection lost');
             if (status.droid) transport.droid = status.droid;
             return transport;
@@ -95,7 +97,7 @@ export class DesktopBleTransport implements BleTransport {
     }
     private async rpc<T>(method: string, args: Record<string, unknown> = {}, closing = false): Promise<T> {
         if (this.closed && !closing) throw new Error('Desktop Bluetooth connection closed');
-        const response = await fetch(endpoint + '/rpc?session=' + encodeURIComponent(this.session), {
+        const response = await fetch(this.endpoint + '/rpc?session=' + encodeURIComponent(this.session), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ method, ...args }),

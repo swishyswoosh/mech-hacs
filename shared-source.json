@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "6f45df787986fcf86b642178fe29a82e47722dd9",
+  "commit": "22f7b0e3101202fbfa771214656ebff0ae3ab129",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -232,7 +232,7 @@
     "core/telemetryEvents.ts": "1300e92c3baed6351b7f597928b6fc01c5b29256657a31250973a95d4be392f2",
     "core/transports/androidCore.ts": "7a96edac987311dd192ae726123b6fbc460bf1d78e2f36a42e711b1e7f584c97",
     "core/transports/base64.ts": "521e4ad6da8cdc4c9415dc34409e049093cec2d00d5eea0026ebce8f9a3fb57c",
-    "core/transports/desktopBridge.ts": "2dd4e96b2e60db8f7900c73a99c60034731b234a58066c6250e30cf6b33074a1",
+    "core/transports/desktopBridge.ts": "5f66c84bbffd71b841689248ea066a798943edf83ec60c5f85bafa13dd2d59fe",
     "core/transports/manualDemand.ts": "01a840351abfec840c842d122def78c59551e64c235e509e439f8940b42c0c5b",
     "core/transports/webBluetooth.ts": "e6c80e1082369bfd30d4b68e215084feae766573e040da39f2d0e8d9b47c6d44",
     "licenses/android/bolts-LICENSE.txt": "9e69750c616877af2dec86f961a53e39324c3655e25b1d6ceed06e9661ec072b",
@@ -248,14 +248,16 @@
     "service/catalogs.ts": "9933e0efa435d318152cea04f2b8c3b26fa7f96778bf826640ceb3c238736543",
     "web/RemoteApp.tsx": "df518ef7dccbe30416fa8518226db87429ce29476918a4bd4341d42f6b191adc",
     "web/batteryStorage.ts": "35eccfdc7f8a5f9fe0b5bbfc95fc1cb819e40073206e802dbdc5ace02d9ec7e4",
+    "web/controller.env.example": "3a87b9421d64066a32b44bf884f4860e2346fb82ec69b5e72337f894274db074",
     "web/homeAssistantTransport.ts": "c191ce5bb0b40784f8f4ba38dbbc950bdcb152a07b8d66e39cb291dc2a8f3977",
     "web/hotSession.ts": "1fa3780b9fd1389cb94ed9576cbcbccfd5f50ee1760f27ad3218268e0faa5272",
     "web/index.html": "218a31f6b9603349499c127a88a1ab84f0b6aa23b4fbc93d7b80537a6c7fed05",
+    "web/localConfig.ts": "9c4087becb55d3befb9ba8baf34185bb7409b1b92f31c0e33dd465b1a76e607e",
     "web/main.tsx": "45d7b4afa5f6089aeb553d68065e9070da91da83d10bc440de6fbfdab575f731",
     "web/ownershipLock.ts": "9c2e081cc4f541e5ba05db9bc4ea30f97271507d6a77f8cb64f8ce54e4820924",
     "web/package-lock.json": "67473587172bbf40ab130943c362123c1bfcdc1541e924daa297a652333e5b34",
     "web/package.json": "dfbe53c8db28b973b4efeb633d6260904455500e7f91f9917e3865e608b1bb24",
-    "web/port.ts": "00e75b056390b7b1e91250bccbe73aa6d32f1cb08ea4ae72191cef0a1071829d",
+    "web/port.ts": "2f88921fdd62aa9b3cb2f3a40d30d56b1e1692b32baece18fb608bf2ef6b8048",
     "web/preferenceStorage.ts": "03cd107839c8e07610f08603afd3aff12bdb7e2027f5df7c47163e49aa089b12",
     "web/public/manifest.webmanifest": "964b54e20c15d4a51d18ec262bd79472b9348f83d6e9d8d8ea8da4e465f948a7",
     "web/public/offline.html": "2ef16551daeba0ac0a6a8968b9d7fe8ad3645f181d5072f1379d342650a2ee6e",
@@ -271,6 +273,6 @@
     "web/style.css": "092f6ea1d90266da4cf00abd31f1eff17f8b9f632298f5d4ef7c811bc7846ad3",
     "web/svgTouchSound.web.ts": "8be004f51df3dad84a7d14d74d11b7bb46930c565353ddf1b3a0110d8a343526",
     "web/tsconfig.json": "071480324919433e6a718dce386c518ca926900f463d0f1f01fb7329eb30a027",
-    "web/vite.config.ts": "62c59c9cb883dd53a401dcacd0639d761ea54df2e02c2dc47e800bf3697262cd"
+    "web/vite.config.ts": "b799645288e408c2157fb087e5850ea0eb5b6aa973168e9d01edce4f3d9cd25a"
   }
 }

@@ -1,10 +1,13 @@
 import { DroidSession } from "../app/session/DroidSession.ts";
-import { DESKTOP_DROID_ID, DesktopBleTransport } from "../core/transports/desktopBridge.ts";
+import { DEFAULT_DESKTOP_ENDPOINT, DESKTOP_DROID_ID, DesktopBleTransport } from "../core/transports/desktopBridge.ts";
 import { BrowserBleTransport, parseServiceUuids } from "../core/transports/webBluetooth.ts";
 import type { ConnectionOwnership } from "./ownershipLock.ts";
 import { BrowserConnectionLock } from "./ownershipLock.ts";
 import { browserBatteryProfilingStorage } from "./batteryStorage.ts";
 import { browserPreferenceStorage } from "./preferenceStorage.ts";
+declare const __MECH_DESKTOP_BRIDGE_ENDPOINT__: string;
+const desktopEndpoint = typeof __MECH_DESKTOP_BRIDGE_ENDPOINT__ === "undefined"
+  ? DEFAULT_DESKTOP_ENDPOINT : __MECH_DESKTOP_BRIDGE_ENDPOINT__;
 /** Browser wiring only. All control state and safety work lives in DroidSession. */
 export class WebPort extends DroidSession {
   // A physical droid can be authorized through both Chrome and the desktop
@@ -14,7 +17,7 @@ export class WebPort extends DroidSession {
   override async authorizedDroids() {
     const [droids, desktop] = await Promise.all([
       BrowserBleTransport.authorizedDroids().catch(() => []),
-      DesktopBleTransport.droidStatus(),
+      DesktopBleTransport.droidStatus(desktopEndpoint),
     ]);
     if (!desktop.available) return droids;
     const native = {
@@ -63,7 +66,7 @@ export class WebPort extends DroidSession {
           selection(authorizedId === undefined);
           const transport =
             authorizedId === DESKTOP_DROID_ID
-              ? await DesktopBleTransport.attach(onDisconnect)
+              ? await DesktopBleTransport.attach(onDisconnect, desktopEndpoint)
               : authorizedId === undefined
                 ? await BrowserBleTransport.choose(services, onDisconnect)
                 : await BrowserBleTransport.reconnect(authorizedId, onDisconnect);
