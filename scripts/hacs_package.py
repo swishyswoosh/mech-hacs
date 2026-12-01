@@ -27,7 +27,7 @@ def source_files(directory, *, exclude=EXCLUDED):
 def write_archive(component, output, layout):
     if layout not in {"hacs", "manual"}:
         raise ValueError("Unknown archive layout")
-    for required in ("manifest.json", "__init__.py", "frontend/panel.js", "frontend/controller/index.html"):
+    for required in ("manifest.json", "__init__.py", "frontend/panel.js", "frontend/controller/index.html", "frontend/licenses/LICENSE", "frontend/licenses/NOTICE"):
         if not (component / required).is_file():
             raise ValueError(f"Missing packaged runtime: {required}")
     files = list(source_files(component, exclude=EXCLUDED - {"frontend"}))
@@ -88,7 +88,7 @@ def copy_source(source, destination):
 
 
 def collect_notices(root, destination):
-    """Bundle dependency licenses alongside compiled assets."""
+    """Bundle the project license and dependency notices alongside compiled assets."""
     copy_source(root / "licenses", destination / "project-assets")
     shutil.copy2(root / "app/assets/material-symbols/NOTICE", destination / "project-assets/material-symbols-NOTICE.txt")
     shutil.copy2(root / "THIRD_PARTY_NOTICES.md", destination / "THIRD_PARTY_NOTICES.md")
@@ -109,5 +109,5 @@ def collect_notices(root, destination):
                 target = destination / "npm" / package_name / path.name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, target)
-    if (root / "LICENSE").is_file():
-        shutil.copy2(root / "LICENSE", destination / "LICENSE")
+    for name in ("LICENSE", "NOTICE"):
+        shutil.copy2(root / name, destination / name)

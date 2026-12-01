@@ -22,7 +22,7 @@ class PackagingTests(unittest.TestCase):
     def component(self):
         component = self.root / "custom_components/mech"
         component.mkdir(parents=True)
-        for name in ("manifest.json", "__init__.py", "frontend/panel.js", "frontend/controller/index.html", "brand/icon.png"):
+        for name in ("manifest.json", "__init__.py", "frontend/panel.js", "frontend/controller/index.html", "brand/icon.png", "frontend/licenses/LICENSE", "frontend/licenses/NOTICE"):
             path = component / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}" if name.endswith("json") else "fixture")
@@ -56,6 +56,16 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "[Ss]ymlink"):
             self.package.write_archive(component, self.root / "linked.zip", "hacs")
 
+    def test_archive_rejects_missing_project_license_or_notice(self):
+        component = self.component()
+        for name in ("LICENSE", "NOTICE"):
+            path = component / "frontend/licenses" / name
+            content = path.read_bytes()
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, name):
+                self.package.write_archive(component, self.root / "missing.zip", "hacs")
+            path.write_bytes(content)
+
     def test_archive_omits_caches_and_is_reproducible(self):
         component = self.component()
         (component / "__pycache__").mkdir()
@@ -77,6 +87,8 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue(any("LICENSE" in error for error in errors))
 
     def test_icon_notice_survives_the_hacs_release_archive(self):
+        (self.root / "LICENSE").write_text("GNU GENERAL PUBLIC LICENSE\nVersion 3")
+        (self.root / "NOTICE").write_text("GPL-3.0-or-later")
         (self.root / "licenses").mkdir()
         (self.root / "licenses/material-symbols-LICENSE.txt").write_text("Apache License 2.0")
         (self.root / "THIRD_PARTY_NOTICES.md").write_text("Material Symbols: Google")
@@ -94,6 +106,8 @@ class PackagingTests(unittest.TestCase):
         self.package.collect_notices(self.root, component / "frontend/licenses")
         self.package.write_archive(component, self.root / "release.zip", "hacs")
         with zipfile.ZipFile(self.root / "release.zip") as archive:
+            self.assertEqual(archive.read("frontend/licenses/LICENSE"), (self.root / "LICENSE").read_bytes())
+            self.assertEqual(archive.read("frontend/licenses/NOTICE"), (self.root / "NOTICE").read_bytes())
             self.assertIn("frontend/licenses/project-assets/material-symbols-NOTICE.txt", archive.namelist())
             self.assertEqual(archive.read("frontend/licenses/project-assets/material-symbols-NOTICE.txt").decode(), notice)
             self.assertEqual(archive.read("frontend/licenses/project-assets/material-symbols-LICENSE.txt").decode(), "Apache License 2.0")
