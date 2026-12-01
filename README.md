@@ -61,5 +61,7 @@ entities. Follow the restart prompt to finish.
 [Releases](https://github.com/swishyswoosh/mech-hacs/releases) ·
 [Report an issue](https://github.com/swishyswoosh/mech-hacs/issues)
 
-Mech is licensed under MIT. Bundled icons, fonts and dependencies retain their
-own licenses and attribution notices; see [third-party notices](THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 swishyswoosh.
+
+Mech is licensed under [GNU GPLv3 or any later version](LICENSE) (`GPL-3.0-or-later`). Bundled icons, fonts
+and dependencies retain their own licenses and attribution notices; see [third-party notices](THIRD_PARTY_NOTICES.md).
