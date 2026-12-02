@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "mech",
-  "commit": "22f7b0e3101202fbfa771214656ebff0ae3ab129",
+  "commit": "3071cc0d7f8b0795d748b7786dabe61408693ed7",
   "files": {
     "THIRD_PARTY_NOTICES.md": "69b88f28c71032e49dfc1f83f137b576e9f9df699682bf7e6ce3637be7cb8be3",
     "app/App.tsx": "7b6e2d015134d515ca5830085ad5f22df13ae2dad821b2b79a7e53be4f3b2e0e",
@@ -255,7 +255,7 @@
     "web/localConfig.ts": "9c4087becb55d3befb9ba8baf34185bb7409b1b92f31c0e33dd465b1a76e607e",
     "web/main.tsx": "45d7b4afa5f6089aeb553d68065e9070da91da83d10bc440de6fbfdab575f731",
     "web/ownershipLock.ts": "9c2e081cc4f541e5ba05db9bc4ea30f97271507d6a77f8cb64f8ce54e4820924",
-    "web/package-lock.json": "67473587172bbf40ab130943c362123c1bfcdc1541e924daa297a652333e5b34",
+    "web/package-lock.json": "14407b7a4706136b54d9b9e648cd33a16ac9d5cc70f0fdab04e0c9e40cdd5f8b",
     "web/package.json": "dfbe53c8db28b973b4efeb633d6260904455500e7f91f9917e3865e608b1bb24",
     "web/port.ts": "2f88921fdd62aa9b3cb2f3a40d30d56b1e1692b32baece18fb608bf2ef6b8048",
     "web/preferenceStorage.ts": "03cd107839c8e07610f08603afd3aff12bdb7e2027f5df7c47163e49aa089b12",
