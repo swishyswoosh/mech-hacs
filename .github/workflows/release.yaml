@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: npm --prefix web ci
       - run: npm run check
       - run: python3 scripts/check-hacs.py --tag "$RELEASE_TAG"
