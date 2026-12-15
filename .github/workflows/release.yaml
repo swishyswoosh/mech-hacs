@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          lfs: true
       - name: Require user-facing release notes
         env:
           RELEASE_TAG: ${{ github.ref_name }}

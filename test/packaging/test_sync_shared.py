@@ -48,6 +48,34 @@ class SharedSyncTests(unittest.TestCase):
         self.assertFalse((self.target/'android').exists())
         self.sync(check=True)
 
+    def lfs_asset(self):
+        self.write('.gitattributes', '*.ttf filter=lfs diff=lfs merge=lfs -text\n')
+        self.git('lfs', 'install', '--local', '--skip-repo')
+        name = 'app/theme/fonts/sample.ttf'
+        asset = self.source / name
+        asset.parent.mkdir(parents=True, exist_ok=True)
+        content = b'\x00\x01font-data' * 1024
+        asset.write_bytes(content)
+        self.commit()
+        self.assertTrue(self.git('show', f'HEAD:{name}').startswith('version https://git-lfs.github.com/spec/v1'))
+        return name, content
+
+    def test_lfs_asset_sync_copies_verified_content_instead_of_pointer(self):
+        import hashlib
+        name, content = self.lfs_asset()
+        self.sync()
+        self.assertEqual((self.target / name).read_bytes(), content)
+        manifest = json.loads((self.target / 'shared-source.json').read_text())
+        self.assertEqual(manifest['files'][name], hashlib.sha256(content).hexdigest())
+        self.sync(check=True)
+
+    def test_unresolved_lfs_pointer_fails_without_writing_snapshot(self):
+        name, content = self.lfs_asset()
+        self.git('config', '--local', 'lfs.fetchexclude', '*')
+        with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+            self.sync()
+        self.assertEqual(list(self.target.iterdir()), [])
+
     def test_dirty_and_untracked_shared_source_refused(self):
         self.write('app/view.ts', 'dirty')
         with self.assertRaisesRegex(ValueError, 'uncommitted'): self.sync()

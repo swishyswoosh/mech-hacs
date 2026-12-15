@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import tempfile
@@ -32,6 +33,22 @@ def no_symlinks(root, name):
         if path.is_symlink():
             raise ValueError(f'Symlink cannot be synchronized: {name}')
     return path
+
+
+def resolve_lfs(source, name, data):
+    if not data.startswith(b'version https://git-lfs.github.com/spec/v1\n'):
+        return data
+    oid = re.search(rb'^oid sha256:([0-9a-f]{64})$', data, re.M)
+    size = re.search(rb'^size ([0-9]+)$', data, re.M)
+    if not oid or not size:
+        raise ValueError(f'Invalid Git LFS pointer: {name}')
+    result = subprocess.run(['git', 'lfs', 'smudge', name], cwd=source,
+                            input=data, capture_output=True)
+    content = result.stdout
+    if (result.returncode or len(content) != int(size[1])
+            or digest(content) != oid[1].decode()):
+        raise ValueError(f'Git LFS content unavailable or invalid: {name}; run git lfs pull in the source repository')
+    return content
 
 
 def snapshot(source):
@@ -69,6 +86,7 @@ def snapshot(source):
         data = blobs.read(int(header[2])); blobs.read(1)
         if any(part.startswith('.env') for part in PurePosixPath(name).parts):
             raise ValueError(f'Private environment file: {name}')
+        data = resolve_lfs(source, name, data)
         if name == 'web/package.json':
             package = json.loads(data)
             package['scripts'] = {k: v for k, v in package.get('scripts', {}).items() if k in {'dev', 'build'}}
